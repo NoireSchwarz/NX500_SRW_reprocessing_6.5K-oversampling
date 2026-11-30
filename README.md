@@ -5,6 +5,12 @@
 > [!CAUTION]
 > **Unified R1 快启安装已收到软砖反馈。请暂缓使用 R1 的 `EYE`／`REBUILD`，也不要叠装社区版 `nx-on-wake`。** 如果开机后原厂 UI 消失、USB 无法连接或卡灯持续闪烁，先看 [NX500 原厂按键恢复](release/0.4.0/RECOVERY_zh.md)。社区已在 NX500 上实测，可用官方 1.12 固件和一张独立的 FAT32 卡恢复。
 
+## NX LUT Lite 0.4.1 整合版
+
+原厂 NX500 1.12 首装可下载整合版。首次安装同时写入 Lite 和 0.4.1 无线更新，同一包附带 Portrait6 YuNet、默认对焦改进和原厂快启重建工具。
+
+[整合安装包与 SHA-256](https://github.com/NoireSchwarz/NX500_SRW_reprocessing_6.5K-oversampling/releases/tag/v0.4.1-integrated) · [安装与恢复](release/0.4.1-integrated/README_zh.md)
+
 ## NX LUT Lite 0.4.1 正式发布
 
 0.4.1 发布 Portrait6 YuNet 人脸与眼部识别、默认对焦改进，以及原厂图传的网页遥控与拍照后续流。支持从 R1.1 Lite 主模块分步安装。已运行 RC6.14.22 的 Portrait6 机身可直接安装无线更新。

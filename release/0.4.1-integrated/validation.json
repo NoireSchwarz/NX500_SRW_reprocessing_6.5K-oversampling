@@ -1,0 +1,142 @@
+{
+  "passed": true,
+  "bundle_sha256": "a85c2e3e6782eaa0b9d0400b554f3a42ab072fe98937a907e844ea0e94c13b39",
+  "standby_lease_fixture": [
+    "owner-ended",
+    "original-protection-retained",
+    "partial-acquire-restored",
+    "stale-camera-refused"
+  ],
+  "module_files": 372,
+  "paired_receiver_source_verified": true,
+  "manifest": {
+    "NXDEMO51/rvf-integrated-power-native/full-menu.sh": "a02a86618216c135ea7e766a1b526b5b6a076f8b4bd2dbf80e53db45d2cc34c0",
+    "NXDEMO51/rvf-integrated-power-native/wake.sh": "abe8745174102a12e8974fd3a94900b47785733fd756892bcafa903292b4b9a3",
+    "NXDEMO51/rvf-integrated-power-native/nxl-wifi-server": "843ba949d5f6f156d85bcfaad5ffcd6a530f249640de0f29c3b40fff247b4467",
+    "NXDEMO51/rvf-integrated-power-native/nxl-wifi-radio": "9b15e99cdf0d4fc2c6f5c5c72c42e8b82a5bfb32076e40eb2c5187fe39c7138c",
+    "NXDEMO51/rvf-integrated-power-native/wifi.manifest": "9e5df89413c812069f39dfa3b8d7d08d48aa74fa95c22a3cb2ecbd8641a15a27",
+    "NXDEMO51/rvf-integrated-power-native/wifi.sh": "2e83d29089edff199b5f425e337a8b5ea62bc79c4d9bf9af7cfcda00f0a5455e",
+    "NXDEMO51/rvf-integrated-power-native/manifest-lite": "f210fdf0c86d932a8ea78d4322535373044e338c3eeae387e4734761bd5051db",
+    "NXDEMO51/rvf-integrated-power-native/fileops.arm": "c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d",
+    "NXDEMO51/rvf-integrated-power-native/idle.arm": "562715ca451d38484b632e99162a5e196d7ad4dbde0385c5e066db4bfd6b9507",
+    "NXDEMO51/rvf-integrated-power-native/entry/nx_cs.adj": "fd4a6c44a1c15fb4fdc4d5bd393841689f82f37ff78fc14b59d25bb9b56a4ca2",
+    "NXDEMO51/rvf-integrated-power-native/entry/info.tg": "84d6fd76e45d5bca43e62816bdf4173d677f4860fbe507372ee4a11f608c4098",
+    "NXDEMO51/rvf-integrated-power-native/update.tsv": "5e8e123703bbe04b50426e2bfb9e1e4d3ff1a43fd930c22093f9880d75cd072d",
+    "NXDEMO51/rvf-integrated-power-native/run.sh": "bd34be5387e23546a09967f5ce1005e4c4ebdbaeb76c03d90a606cc4d117417d",
+    "NXDEMO51/rvf-integrated-power-native/entry/install.sh": "c7b0da1b79762e7a39831bfc9e0b2f45c012bc2fcaf909c0cab1213ce249c70f",
+    "install.sh": "c7b0da1b79762e7a39831bfc9e0b2f45c012bc2fcaf909c0cab1213ce249c70f",
+    "nx_cs.adj": "fd4a6c44a1c15fb4fdc4d5bd393841689f82f37ff78fc14b59d25bb9b56a4ca2",
+    "info.tg": "84d6fd76e45d5bca43e62816bdf4173d677f4860fbe507372ee4a11f608c4098"
+  },
+  "hardware": {
+    "bundle_sha256": "a85c2e3e6782eaa0b9d0400b554f3a42ab072fe98937a907e844ea0e94c13b39",
+    "stock_firmware": "NX500 1.12",
+    "lite_install": true,
+    "portrait_capture": true,
+    "no_install_trigger": true,
+    "stock_menu": true,
+    "still_capture": true,
+    "lite_menu": true,
+    "eye_af": true,
+    "remote_capture": true,
+    "remote_stream_resumed": true,
+    "remote_exit": true,
+    "awake_both_timers": true,
+    "awake_after_capture": true,
+    "idle_restored_after_exit": true,
+    "stock_install_bundle_sha256": "b732c65564d3636e4cadaac12393105eb231f2515c4fb35821ca51aa89c152a9",
+    "awake_revision_tested_as_in_place_update": true,
+    "installed_wifi_server_sha256": "843ba949d5f6f156d85bcfaad5ffcd6a530f249640de0f29c3b40fff247b4467",
+    "tested_display_timeout_seconds": 30,
+    "tested_power_timeout_seconds": 60,
+    "update_receipt": "RVF_REMOTE_ACTIVE"
+  },
+  "portrait_offline": {
+    "workers": {
+      "stock": {
+        "expected_reason": "OEM_RESCUE_REQUEST",
+        "rescue_calls": 1,
+        "previous_image_bytes_preserved": true
+      },
+      "check": {
+        "expected_reason": "CHECKED_READY",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "stock-graph-reject": {
+        "expected_reason": "RESUME_DEPENDENCY_NOT_LOADED",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "old-bootstrap": {
+        "expected_reason": "PARTIAL_OR_FOREIGN_INSTALL",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "foreign-sd": {
+        "expected_reason": "FOREIGN_SD_BOOT_ENTRY",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "corrupt-eye": {
+        "expected_reason": "PAYLOAD_IDENTITY",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "loader-reject": {
+        "expected_reason": "ARM_LIBRARY_LOAD_FAILED",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "rescue-reject": {
+        "expected_reason": "OEM_RESCUE_REQUEST",
+        "rescue_calls": 1,
+        "previous_image_bytes_preserved": true
+      }
+    },
+    "arm_manager": {
+      "service_profile_sha256": "b3b62531fbce706c580756ed4a3fc43bfab34b096c9bd8e3c96bd0a062f333bd",
+      "cases": {
+        "capture-combined": {
+          "observation": "gates=3,0 header=1 ready=1 led=1 zram=1 cleanup=0",
+          "manager_reasons": [
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE"
+          ],
+          "hardware_writes": 0
+        },
+        "capture-stale-manager": {
+          "observation": "gates=0,2 header=0 ready=1 led=0 zram=0 cleanup=0",
+          "manager_reasons": [
+            "NOT_IN_CAPTURE_MANAGER_nxl-full040-resume.service",
+            "NOT_IN_CAPTURE_MANAGER_nxl-full040-resume.service"
+          ],
+          "hardware_writes": 0
+        },
+        "capture-candidate-changed": {
+          "observation": "gates=0,2 header=0 ready=1 led=0 zram=0 cleanup=0",
+          "manager_reasons": [
+            "UNIFIED_PAYLOAD_MISMATCH",
+            "UNIFIED_PAYLOAD_MISMATCH"
+          ],
+          "hardware_writes": 0
+        },
+        "capture-late-changed": {
+          "observation": "gates=2,1 header=0 ready=1 led=0 zram=1 cleanup=1",
+          "manager_reasons": [
+            "UNIFIED_PAYLOAD_MISMATCH",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE"
+          ],
+          "hardware_writes": 0
+        }
+      }
+    },
+    "eye_library_sha256": "f26a2621b6e535f3040e9a535a8334f0e6d46dbe7ffdc5162bf41b0816fdb309"
+  },
+  "sources": {
+    "v0.4.0-r1.1-preview": "bf02cc9c2ebc5653cba1cbbbdbe4dd687709c5473a7d78aad9d8f13fc5c21968",
+    "v0.4.1": "676f59316f0055095bb469c3dddf3401c861bb62d082358661bad54cfac490af"
+  }
+}
