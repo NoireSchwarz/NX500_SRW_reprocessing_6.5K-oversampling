@@ -1,0 +1,164 @@
+{
+  "version": "0.4.1",
+  "hardware_reference": "RC6.14.22 on NX500 1.12 with Portrait6",
+  "production_build_hardware_tested": false,
+  "arm_replay": [
+    "Portrait6 upgrade",
+    "Portrait6 rollback after simulated failure",
+    "public R1.1 Lite upgrade"
+  ],
+  "browser_replay": [
+    "native fullscreen",
+    "unavailable fullscreen",
+    "rejected fullscreen",
+    "no fullscreen event"
+  ],
+  "portrait": {
+    "workers": {
+      "stock": {
+        "expected_reason": "OEM_RESCUE_REQUEST",
+        "rescue_calls": 1,
+        "previous_image_bytes_preserved": true
+      },
+      "check": {
+        "expected_reason": "CHECKED_READY",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "stock-graph-reject": {
+        "expected_reason": "RESUME_DEPENDENCY_NOT_LOADED",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "old-bootstrap": {
+        "expected_reason": "PARTIAL_OR_FOREIGN_INSTALL",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "foreign-sd": {
+        "expected_reason": "FOREIGN_SD_BOOT_ENTRY",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "corrupt-eye": {
+        "expected_reason": "PAYLOAD_IDENTITY",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "loader-reject": {
+        "expected_reason": "ARM_LIBRARY_LOAD_FAILED",
+        "rescue_calls": 0,
+        "previous_image_bytes_preserved": true
+      },
+      "rescue-reject": {
+        "expected_reason": "OEM_RESCUE_REQUEST",
+        "rescue_calls": 1,
+        "previous_image_bytes_preserved": true
+      }
+    },
+    "manager": {
+      "service_profile_sha256": "6aa8f8a06fae9b74c63c5b121b55078c9a4795bfb53a6500fe3cdf137eaaaea1",
+      "cases": {
+        "capture-combined": {
+          "observation": "gates=3,0 header=1 ready=1 led=1 zram=1 cleanup=0",
+          "manager_reasons": [
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE"
+          ],
+          "hardware_writes": 0
+        },
+        "capture-stale-manager": {
+          "observation": "gates=0,2 header=0 ready=1 led=0 zram=0 cleanup=0",
+          "manager_reasons": [
+            "NOT_IN_CAPTURE_MANAGER_nxl-full040-resume.service",
+            "NOT_IN_CAPTURE_MANAGER_nxl-full040-resume.service"
+          ],
+          "hardware_writes": 0
+        },
+        "capture-candidate-changed": {
+          "observation": "gates=0,2 header=0 ready=1 led=0 zram=0 cleanup=0",
+          "manager_reasons": [
+            "UNIFIED_PAYLOAD_MISMATCH",
+            "UNIFIED_PAYLOAD_MISMATCH"
+          ],
+          "hardware_writes": 0
+        },
+        "capture-late-changed": {
+          "observation": "gates=2,1 header=0 ready=1 led=0 zram=1 cleanup=1",
+          "manager_reasons": [
+            "UNIFIED_PAYLOAD_MISMATCH",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE",
+            "CAPTURE_MANAGER_REFERENCES_INSTALLED_WAKE"
+          ],
+          "hardware_writes": 0
+        }
+      }
+    },
+    "eye_library_sha256": "f26a2621b6e535f3040e9a535a8334f0e6d46dbe7ffdc5162bf41b0816fdb309",
+    "default_af_sha256": "cd10210ae132d7445d1d9e946d26dda47b04e3399a07f9e648e7e454f8b76767",
+    "default_af_transport_sha256": "a05f91a47a8f119ebcb8ec15588c29a016484e1aa03e4f3d5824b971561352e4"
+  },
+  "files": {
+    "card_files.py": "f4847ef6a1003014ebf5f27d2452a40a328c1f13e399d952cb991da1a5ee495c",
+    "install-fast-start.py": "eb93dfdc8567df1c08ca469ccb5b0d1421707e80ea510fbfd7716a734e93c3f1",
+    "profiles/nxl-full040-r11-portrait6/activation/info.tg": "84d6fd76e45d5bca43e62816bdf4173d677f4860fbe507372ee4a11f608c4098",
+    "profiles/nxl-full040-r11-portrait6/activation/install.sh": "c295fd830f64ace57af51e819348cf363cbcc87c67c371d22712584333ea9003",
+    "profiles/nxl-full040-r11-portrait6/activation/nx_cs.adj": "fd4a6c44a1c15fb4fdc4d5bd393841689f82f37ff78fc14b59d25bb9b56a4ca2",
+    "profiles/nxl-full040-r11-portrait6/af-runtime.arm": "cd10210ae132d7445d1d9e946d26dda47b04e3399a07f9e648e7e454f8b76767",
+    "profiles/nxl-full040-r11-portrait6/af-start.sh": "9c88cec2b62f4ab97ef85867b7b245da25b022a3780534eebdf2004c5b261eef",
+    "profiles/nxl-full040-r11-portrait6/af-transport.arm": "a05f91a47a8f119ebcb8ec15588c29a016484e1aa03e4f3d5824b971561352e4",
+    "profiles/nxl-full040-r11-portrait6/allowed-overrides.txt": "947a8437e73385559c5be21f28f72ef4723bec14533bcdecb0b347d529e13764",
+    "profiles/nxl-full040-r11-portrait6/capture-profile.conf": "9cf518fa9e095e81ce9cf2ce7d1d881858bfa6b7565f5247a34160e10df8a537",
+    "profiles/nxl-full040-r11-portrait6/capture.conf": "3c2a29985fe89416c29b45ee425464e46a181c798c3eb3a45a6d23b70f004bf8",
+    "profiles/nxl-full040-r11-portrait6/checksums.json": "09699bfa0300f97786def9a207fc8e08927fe86338a46567754e16e31ad7e424",
+    "profiles/nxl-full040-r11-portrait6/claim.arm": "f5702a02ae73f2b375f3ee8ff30417e2c952631ff8c9f8fd3a5d9a78acc79036",
+    "profiles/nxl-full040-r11-portrait6/dispatch.sh": "77b85b82b14632c6e54a2708e59fcac225d8fc912a3a4729117cfa8649e15b7b",
+    "profiles/nxl-full040-r11-portrait6/fileops.arm": "c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d",
+    "profiles/nxl-full040-r11-portrait6/full-menu.sh": "d63b7d7520d96084e5a3496a91b67a3e0daf21e3fb83e090012a929a856677ef",
+    "profiles/nxl-full040-r11-portrait6/hibernation.sh": "8fe03c13ac161dd9d491bb1ad554ed0832fc5bdbfa3c536707e760a448c09af7",
+    "profiles/nxl-full040-r11-portrait6/launch-select.sh": "cbe68878543314a755dfb4a17d03f101ccfa0d6ab8435d46c8f7233ed0e77056",
+    "profiles/nxl-full040-r11-portrait6/launch.sh": "6073a976646731a4f763b2498ec7bfd9e28f4738a991d3c039e62ea84c61062f",
+    "profiles/nxl-full040-r11-portrait6/loader-observe.sh": "ddf4dbdd32fc8015b507d44192faa83f93bf697f804fa2c08351f0c74bdc26bf",
+    "profiles/nxl-full040-r11-portrait6/make_snapshot.sh": "27809d848e870e1b8b40edaf8ce60142ed33c5312cecfcd77856258d7b6aaba6",
+    "profiles/nxl-full040-r11-portrait6/nxl-eye-af.so": "f26a2621b6e535f3040e9a535a8334f0e6d46dbe7ffdc5162bf41b0816fdb309",
+    "profiles/nxl-full040-r11-portrait6/nxl-full040-resume.service": "45213f954453e2df68ae8144eaa8ec26390b62a954b2c5c1e3512f5ef7453e9f",
+    "profiles/nxl-full040-r11-portrait6/nxl-menu": "ab9679edff0e26be1f6f73e9d237b91fc1423fc87eae0c884b13181475ea0f22",
+    "profiles/nxl-full040-r11-portrait6/verify-before-capture.sh": "1cefb0f033ca1ab15799b1f64df68640d74b2bee364c7feb8688ef02a1a9536d",
+    "profiles/nxl-full040-r11-portrait6/wake-select.sh": "e3b61176bd7a40e2e14021927059204c801ffaf32d51d11e8c6fec35d2f460e4",
+    "profiles/nxl-full040-r11-portrait6/wake.sh": "8536c04c4e5ff26fef29d0e95cf41719f400eeea631a70b29361fc43fbfdf16f",
+    "profiles/nxl-full040-r11-portrait6/worker.sh": "97e6d090ea3970d9078bd8d7a38fa837f7badebf94ccb373a06f3fcdf3e876f9",
+    "wifi-update/info.tg": "84d6fd76e45d5bca43e62816bdf4173d677f4860fbe507372ee4a11f608c4098",
+    "wifi-update/install.sh": "eaa471cb49c5f366d40c7e1f63b5c51e577979aa1c463754faf42120069edf2f",
+    "wifi-update/nx_cs.adj": "fd4a6c44a1c15fb4fdc4d5bd393841689f82f37ff78fc14b59d25bb9b56a4ca2",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/activate-lite.sh": "fb4e17193f9075b9a506b823a88c12a1f41d95f41fa0f65af93e69efcc5868b7",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/entry/info.tg": "84d6fd76e45d5bca43e62816bdf4173d677f4860fbe507372ee4a11f608c4098",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/entry/install.sh": "eaa471cb49c5f366d40c7e1f63b5c51e577979aa1c463754faf42120069edf2f",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/entry/nx_cs.adj": "fd4a6c44a1c15fb4fdc4d5bd393841689f82f37ff78fc14b59d25bb9b56a4ca2",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/extra.js": "9f6668ae6723fbf90eb2cd7fecc98b7555d00c5ded843b6aec0625b3f6b7ca12",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/fileops.arm": "c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/full-menu.sh": "bd70c793511091159c33573aebc5070acad9611589f64985f0e833f73077d4c2",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/idle.arm": "562715ca451d38484b632e99162a5e196d7ad4dbde0385c5e066db4bfd6b9507",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/index.html": "e8624f66c183f24941f12acdc2c2e2a4d8726815ba5e69b24cc59f5573fd4639",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/manifest-full": "ea274846b2be93ffc960a125c85b3b768f1bad6c2db4860d2a0c906de89f17ee",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/manifest-lite": "6c931951d95689d9024af6595c5c879fd1774d16a7329136dd1de53c142e6ddd",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/manifest-public": "6c931951d95689d9024af6595c5c879fd1774d16a7329136dd1de53c142e6ddd",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/nxl-keys": "c75d427d825ce5334006a88570efba34cfce9cc759b0863ba2b5d0c3c2c74a90",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/nxl-menu": "ab9679edff0e26be1f6f73e9d237b91fc1423fc87eae0c884b13181475ea0f22",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/nxl-wifi-radio": "88bd1ac3b2bf982f4b2f2c12ab116376e5cf3657db2b2fd816b1967e50389322",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/nxl-wifi-server": "206fea60988b9cafe2c71bf5ae2d48022c24726f2ec97ab02df442da5b514a6b",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/run.sh": "4992f5f7f0f839703836e2e721a48ee3dfba14473991c10885db82e1ab273b4c",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/update-full.tsv": "63807a0a43e988843feec20e9f0f68a3e0bb1d01508a16d75d60318f3664c39b",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/update-lite.tsv": "8f32e8770a4485f03779098377a8b86aaa448cc344b4798483a248a28c576381",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/update-public.tsv": "2a040e8a3c4e2bf9f2e37762ea80d0be284d62c63cee893186a91bfcce28f21d",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/verify-before-capture.sh": "09a4ecd88754b8652a81fc768b6fad78b97527c21d1b8b3081d3f7d01a70cabe",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/wake.sh": "cd984ffcdfed4b213f9650f2064b1b4ea81ebd477c58a6a45ca0f87097826675",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/wifi.manifest": "99ba6bcd73c3424ab4eee2ac7315c9e09d3392c12298e50d80161a5af9a9b627",
+    "wifi-update/NXDEMO51/rvf-release-0.4.1/wifi.sh": "c812455623cac5ac5aa38b380b6a05492daa2623865f04be9863c1d236aa006b"
+  },
+  "archive": {
+    "name": "NX500_0.4.1_Release.zip",
+    "sha256": "676f59316f0055095bb469c3dddf3401c861bb62d082358661bad54cfac490af",
+    "bytes": 1079539
+  }
+}
