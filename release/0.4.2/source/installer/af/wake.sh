@@ -89,8 +89,8 @@ regular "$run/listener.ready" && IFS= read -r key_pid < "$run/listener.ready" ||
 case "$key_pid" in ''|0|*[!0-9]*) stop EYE_READY_MENU_UNCONFIRMED;; esac
 [ "$(readlink "$task_root/proc/$key_pid/exe" 2>/dev/null)" = /opt/usr/nx-lut-lite/bin/nxl-keys ] || stop EYE_READY_MENU_UNCONFIRMED
 record EYE_AND_MENU_READY
-fix=$task_root/usr/local/lib/nxl-af-power-042
-if pin "$fix/power-key.arm" e3acc090c38f1e10e193edfd32504185e5f10904deba884e0d375d97c835768f && pin "$fix/control.sh" 2f293e244571787d87000c9abb4106657439a7cc1d46830b03df0da1f67a2e5c; then
+fix=$task_root/usr/local/lib/nxl-af-power-042-warm
+if pin "$fix/power-key.arm" ed0fd70a6f9b9be3505e9eeb1f149b4ec16bef76e76772329667071788bcfab0 && pin "$fix/control.sh" 058fc4239ea9f272bf485cc12147ab71475c8b4aaef6c4ac27291cc348bed18c; then
     "$fix/power-key.arm" "$fix/control.sh" "$pid" </dev/null >/dev/null 2>&1 &
 fi
 exit 0

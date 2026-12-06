@@ -15,7 +15,7 @@ from card_files import TRIGGERS, copy_new, identity, root_entry, sha
 HERE = Path(__file__).resolve().parent
 POLICY = HERE / "update-checksums.json"
 SOURCE = HERE / "update"
-LEAF = "update-042"
+LEAF = "update-042-power"
 
 
 def manifest(directory, policy):

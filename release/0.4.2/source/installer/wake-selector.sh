@@ -20,6 +20,15 @@ fi
 if [ "$action" = wake ] && [ -n "$boot" ] && regular "$state/launch-claim" &&
     grep -Fqx "boot_id=$boot" "$state/launch-claim" &&
     grep -Fqx 'file=/usr/local/lib/nxl-full040-r11-portrait6/nxl-eye-af.so' "$state/launch-claim"; then
+    fix=$root/usr/local/lib/nxl-af-power-042-warm
+    ops=$fix/fileops.arm
+    if [ ! -e "$root/tmp/.nxl-af-power-042-warm-install" ] && regular "$ops" &&
+        [ "$("$ops" sha256 "$ops")" = c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d ] && regular "$fix/live.sha256" &&
+        regular "$fix/wake.sha256" && regular "$fix/wake.sh" && regular "$rt/wake.sh" &&
+        [ "$("$ops" sha256 "$rt/wake.sh")" = "$(cat "$fix/live.sha256")" ] &&
+        [ "$("$ops" sha256 "$fix/wake.sh")" = "$(cat "$fix/wake.sha256")" ]; then
+        exec /bin/sh "$fix/wake.sh" "$@"
+    fi
     fix=$root/usr/local/lib/nxl-af-power-042
     ops=$fix/fileops.arm
     if [ ! -e "$root/tmp/.nxl-af-power-042-install" ] && regular "$ops" &&

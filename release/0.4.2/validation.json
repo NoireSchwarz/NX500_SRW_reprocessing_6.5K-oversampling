@@ -31,8 +31,8 @@
       "bytes": 34953337
     },
     "NX500_0.4.2_Upgrade_from_0.4.1-integrated.zip": {
-      "sha256": "5ca0307703923f45a916be90fe61795749153e784edac7435011cb739bd89ece",
-      "bytes": 754538
+      "sha256": "c15ff9bdaab94b5954a1788ead0bc47b77629ce8543668133f3241ec14fd2133",
+      "bytes": 755114
     },
     "NX500-LUT-Converter.zip": {
       "sha256": "a16302073bf41794787f49e90f642e9439f5e0cf383b3928751aa03a4071f346",
@@ -43,8 +43,34 @@
       "bytes": 12488
     },
     "SHA256SUMS.txt": {
-      "sha256": "848066d0abf009835524f32803910d25bf078027f3d263673328e369af9c4e87",
+      "sha256": "695eb05ac9df63454f43e699f5e3f0d23b79723cdd53b952b115618ad0cfbc17",
       "bytes": 402
     }
+  },
+  "same_version_power_update": {
+    "passed": true,
+    "version": "v0.4.2",
+    "assets": {
+      "NX500_0.4.2_Upgrade_from_0.4.1-integrated.zip": {
+        "sha256": "c15ff9bdaab94b5954a1788ead0bc47b77629ce8543668133f3241ec14fd2133",
+        "bytes": 755114
+      },
+      "SHA256SUMS.txt": {
+        "sha256": "695eb05ac9df63454f43e699f5e3f0d23b79723cdd53b952b115618ad0cfbc17",
+        "bytes": 402
+      }
+    },
+    "released_return_binary_sha256": "e21262e01e9a45e74b7e040f599e024c48b69b2d99f849d764484331e13240f6",
+    "warm_rearm_binary_sha256": "ed0fd70a6f9b9be3505e9eeb1f149b4ec16bef76e76772329667071788bcfab0",
+    "warm_switch_stable_ms": 1000,
+    "warm_ready_poll_ms": 200,
+    "guarded_shutdown_and_warm_rearm_replay": true,
+    "runtime_reports_disabled": true,
+    "tested_input_versions": [
+      "v0.4.1-integrated",
+      "v0.4.2",
+      "AF Power 06"
+    ],
+    "combined_update_device_verified": false
   }
 }

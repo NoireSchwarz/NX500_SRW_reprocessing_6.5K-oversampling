@@ -4,13 +4,13 @@ set -u
 umask 077
 root=
 card=$root/mnt/mmc
-kit=$card/NXDEMO51/update-042
+kit=$card/NXDEMO51/update-042-power
 mod=$root/opt/usr/nx-lut-lite
 looks=$mod/looks-runtime-v2
 portrait=$root/usr/local/lib/nxl-full040-r11-portrait6
 shared=$root/usr/local/lib/nxl-full040/wake.sh
-fix=$root/usr/local/lib/nxl-af-power-042
-suppress=$root/tmp/.nxl-af-power-042-install
+fix=$root/usr/local/lib/nxl-af-power-042-warm
+suppress=$root/tmp/.nxl-af-power-042-warm-install
 ops=$kit/fileops.arm
 mounts=$root/proc/mounts
 remounted=0
@@ -50,10 +50,10 @@ looks_ok() {
         pin "$1/log-lut-policy.sh" e45a2767438fbc0130707afec02b18c10c44e917e6f6ca1b61da3ef1b910c72a
 }
 af_ok() {
-    directory "$1" && pin "$1/control.sh" 2f293e244571787d87000c9abb4106657439a7cc1d46830b03df0da1f67a2e5c && pin "$1/return.arm" e21262e01e9a45e74b7e040f599e024c48b69b2d99f849d764484331e13240f6 &&
-        pin "$1/power-key.arm" e3acc090c38f1e10e193edfd32504185e5f10904deba884e0d375d97c835768f && pin "$1/fileops.arm" c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d && pin "$1/wake.sh" f3c8ef347fb1cf22d858bf85587b68fe2afd6a3aa8d1582bfe2367d292ce101b &&
+    directory "$1" && pin "$1/control.sh" 058fc4239ea9f272bf485cc12147ab71475c8b4aaef6c4ac27291cc348bed18c && pin "$1/return.arm" e21262e01e9a45e74b7e040f599e024c48b69b2d99f849d764484331e13240f6 &&
+        pin "$1/power-key.arm" ed0fd70a6f9b9be3505e9eeb1f149b4ec16bef76e76772329667071788bcfab0 && pin "$1/fileops.arm" c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d && pin "$1/wake.sh" 89a29c3ab8efe4bdb8c7a5e0023e5a3c072099b2fe2e0991820b75d9d219b3e1 &&
         regular "$1/live.sha256" && [ "$(cat "$1/live.sha256")" = abe8745174102a12e8974fd3a94900b47785733fd756892bcafa903292b4b9a3 ] &&
-        regular "$1/wake.sha256" && [ "$(cat "$1/wake.sha256")" = f3c8ef347fb1cf22d858bf85587b68fe2afd6a3aa8d1582bfe2367d292ce101b ]
+        regular "$1/wake.sha256" && [ "$(cat "$1/wake.sha256")" = 89a29c3ab8efe4bdb8c7a5e0023e5a3c072099b2fe2e0991820b75d9d219b3e1 ]
 }
 
 pin "$ops" c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d && card_up && regular "$kit/request" && IFS= read -r token < "$kit/request" || exit 70
@@ -90,13 +90,13 @@ directory "$mod" && directory "$mod/bin" && directory "$mod/data" &&
 pin "$portrait/wake.sh" abe8745174102a12e8974fd3a94900b47785733fd756892bcafa903292b4b9a3 && pin "$portrait/af-normal/transport.arm" a05f91a47a8f119ebcb8ec15588c29a016484e1aa03e4f3d5824b971561352e4 &&
     pin "$portrait/af-normal/runtime.arm" cd10210ae132d7445d1d9e946d26dda47b04e3399a07f9e648e7e454f8b76767 || fail PORTRAIT6_IDENTITY
 regular "$shared" && previous=$("$ops" sha256 "$shared") || fail SELECTOR_IDENTITY
-case "$previous" in e3b61176bd7a40e2e14021927059204c801ffaf32d51d11e8c6fec35d2f460e4|2852a542ac9f28b7db783e4e128ae5e125796bd1d581072de6be213e3a68040b|134944ed04578da998d2c3b57d92789b1bd3d65cd695e53c2b026c70ab2062de|fcb914bb0f4041c77dacea8260857b5f46e566265b182ed9d8b354698c1cc445) ;; *) fail SELECTOR_IDENTITY;; esac
+case "$previous" in 64dce1f92feca7b005b6a21d4867d6c9648b120d463a92dc4aa12c0c7ca0d75f|fcb914bb0f4041c77dacea8260857b5f46e566265b182ed9d8b354698c1cc445|e3b61176bd7a40e2e14021927059204c801ffaf32d51d11e8c6fec35d2f460e4|2852a542ac9f28b7db783e4e128ae5e125796bd1d581072de6be213e3a68040b|134944ed04578da998d2c3b57d92789b1bd3d65cd695e53c2b026c70ab2062de|eceb2ac7038d161a3b188b3fb61abe78eeea8430d8260f6d5783afb86c00e728) ;; *) fail SELECTOR_IDENTITY;; esac
 regular "$mod/start.sh" && prior_start=$("$ops" sha256 "$mod/start.sh") || fail START_IDENTITY
 case "$prior_start" in 576e3b02310d5628abacbf5f96918ea4303d2965d2aab4a99412aa3932f4d204|f81cd087516190b882731f839589d308b7b34817f2f10734482819dd4a1c7407|7c472c33087da7501378bb33c780999fdc042e2502c1133f295f37ad4473ba28) ;; *) fail START_IDENTITY;; esac
 looks_ok "$kit/looks" && af_ok "$kit/af" && pin "$kit/start.sh" f81cd087516190b882731f839589d308b7b34817f2f10734482819dd4a1c7407 &&
-    pin "$kit/wake-selector.sh" fcb914bb0f4041c77dacea8260857b5f46e566265b182ed9d8b354698c1cc445 || fail PACKAGE_IDENTITY
+    pin "$kit/wake-selector.sh" eceb2ac7038d161a3b188b3fb61abe78eeea8430d8260f6d5783afb86c00e728 || fail PACKAGE_IDENTITY
 
-if [ "$previous" = fcb914bb0f4041c77dacea8260857b5f46e566265b182ed9d8b354698c1cc445 ] && [ "$prior_start" = f81cd087516190b882731f839589d308b7b34817f2f10734482819dd4a1c7407 ] && looks_ok "$looks" && af_ok "$fix"; then
+if [ "$previous" = eceb2ac7038d161a3b188b3fb61abe78eeea8430d8260f6d5783afb86c00e728 ] && [ "$prior_start" = f81cd087516190b882731f839589d308b7b34817f2f10734482819dd4a1c7407 ] && looks_ok "$looks" && af_ok "$fix"; then
     result=ALREADY_INSTALLED
     exit 0
 fi
@@ -120,11 +120,11 @@ case "$mode" in rw) ;; ro) mount -o remount,rw / && remounted=1 || fail ROOT_MOU
 if absent "$fix"; then
     staged=$fix.staging-$token
     mkdir -m 755 "$staged" && cp "$kit/af/live.sha256" "$kit/af/wake.sha256" "$staged/" &&
-        put "$kit/af/control.sh" "$staged/control.sh" 2f293e244571787d87000c9abb4106657439a7cc1d46830b03df0da1f67a2e5c &&
+        put "$kit/af/control.sh" "$staged/control.sh" 058fc4239ea9f272bf485cc12147ab71475c8b4aaef6c4ac27291cc348bed18c &&
         put "$kit/af/return.arm" "$staged/return.arm" e21262e01e9a45e74b7e040f599e024c48b69b2d99f849d764484331e13240f6 &&
-        put "$kit/af/power-key.arm" "$staged/power-key.arm" e3acc090c38f1e10e193edfd32504185e5f10904deba884e0d375d97c835768f &&
+        put "$kit/af/power-key.arm" "$staged/power-key.arm" ed0fd70a6f9b9be3505e9eeb1f149b4ec16bef76e76772329667071788bcfab0 &&
         put "$kit/af/fileops.arm" "$staged/fileops.arm" c5ab4fad18a3908f2c90058665b158c925267d88dd9c2e01c349fa9b149d759d &&
-        put "$kit/af/wake.sh" "$staged/wake.sh" f3c8ef347fb1cf22d858bf85587b68fe2afd6a3aa8d1582bfe2367d292ce101b &&
+        put "$kit/af/wake.sh" "$staged/wake.sh" 89a29c3ab8efe4bdb8c7a5e0023e5a3c072099b2fe2e0991820b75d9d219b3e1 &&
         af_ok "$staged" && absent "$fix" && mv "$staged" "$fix" || fail AF_STAGE
 fi
 af_ok "$fix" || fail AF_IDENTITY
@@ -132,7 +132,7 @@ sync
 card_up && safe_boot && pin "$mod/start.sh" "$prior_start" && pin "$shared" "$previous" &&
     pin "$portrait/wake.sh" abe8745174102a12e8974fd3a94900b47785733fd756892bcafa903292b4b9a3 || fail LIVE_STATE_CHANGED
 put "$kit/start.sh" "$mod/start.sh" f81cd087516190b882731f839589d308b7b34817f2f10734482819dd4a1c7407 || fail START_PUBLICATION
-put "$kit/wake-selector.sh" "$shared" fcb914bb0f4041c77dacea8260857b5f46e566265b182ed9d8b354698c1cc445 || fail SELECTOR_PUBLICATION
+put "$kit/wake-selector.sh" "$shared" eceb2ac7038d161a3b188b3fb61abe78eeea8430d8260f6d5783afb86c00e728 || fail SELECTOR_PUBLICATION
 sync
 result=INSTALLED_AWAITING_COLD_BOOT
 exit 0

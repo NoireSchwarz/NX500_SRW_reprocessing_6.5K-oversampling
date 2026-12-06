@@ -3,7 +3,7 @@
 set -u
 umask 077
 root=
-fix=$root/usr/local/lib/nxl-af-power-042
+fix=$root/usr/local/lib/nxl-af-power-042-warm
 af=$root/usr/local/lib/nxl-full040-r11-portrait6/af-normal
 mod=$root/opt/usr/nx-lut-lite
 run=$root/tmp/nx-lut-lite
@@ -42,16 +42,25 @@ ready_preview() {
 }
 
 work=$root/tmp/nxl-af-normal-$pid-$start
-state=$root/tmp/nxl-af-power-042-$pid-$start
+state=$root/tmp/nxl-af-power-042-warm-$pid-$start
 [ ! -L "$state" ] && mkdir -p "$state" && absent "$state/controller" && mkdir "$state/controller" || exit 0
 release_count=0
 
 runtime_owner() { [ "$(readlink "$root/proc/$child/exe" 2>/dev/null)" = "$af/runtime.arm" ]; }
 start_aux() {
+    # Preserve the cold startup cadence and the existing time budgets.
+    interval=1
+    preview_checks=20
+    applied_checks=100
+    if [ "$action" = W ]; then
+        interval=0.2
+        preview_checks=100
+        applied_checks=500
+    fi
     n=0
     until ready_preview; do
-        [ "$n" -lt 20 ] && same_app || return 1
-        sleep 1
+        [ "$n" -lt "$preview_checks" ] && same_app || return 1
+        sleep "$interval" || return 1
         n=$((n+1))
     done
     [ ! -L "$work" ] && absent "$work/lease" && absent "$work/applied" || return 1
@@ -59,8 +68,8 @@ start_aux() {
     child=$!
     n=0
     until runtime_owner && regular "$work/lease" && regular "$work/applied"; do
-        [ "$n" -lt 100 ] && kill -0 "$child" 2>/dev/null && same_app || return 1
-        sleep 1
+        [ "$n" -lt "$applied_checks" ] && kill -0 "$child" 2>/dev/null && same_app || return 1
+        sleep "$interval" || return 1
         n=$((n+1))
     done
 }
