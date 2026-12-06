@@ -1,0 +1,31 @@
+--- a/portrait/low-light/af-trial-host.c
++++ b/portrait/low-light/af-trial-host.c
+@@ -314,7 +314,7 @@
+ int main(int argc,char**argv){
+ 
+  if(argc==2&&!strcmp(argv[1],"--version")){puts("NXL_AF_FOLLOW_TRANSPORT=1");return 0;}
+- if(argc!=3||(strcmp(argv[1],"apply")&&strcmp(argv[1],"restore")))return 2;
++ if(argc!=3||strcmp(argv[1],"restore"))return 2;
+  if(!af_arguments(argv[1],argv[2]))return 2;
+  int ok=0,queue=-1,mode_lock=-1,run_lock=-1,command_queued=0,request_started=0,pending_owned=0,worker_stable=0,operation=!strcmp(argv[1],"trace")?VFW_TRACE:!strcmp(argv[1],"apply")?VFW_APPLY:VFW_RESTORE,read_only=0;char dir[1024]={0},path[1200];struct alloc_regs regs;struct alloc_message message;started=ns();nonce=(uint32_t)started^(uint32_t)getpid()^VFW_MAGIC;if(!nonce)nonce=1;
+  signal(SIGINT,stop);signal(SIGTERM,stop);signal(SIGHUP,stop);signal(SIGPIPE,SIG_IGN);signal(SIGALRM,stop);alarm(35);
+--- a/core/src/capture_console.inc
++++ b/core/src/capture_console.inc
+@@ -1,6 +1,7 @@
+ /* SPDX-License-Identifier: AGPL-3.0-only. CID182 is capture CLI, not root CLI.
+  * Only fixed `st cap` commands. No RTOS CAP address/pointer is transmitted.
+  */
++#include "return-status.h"
+ static unsigned native_packet_reads,console_outputs_confirmed,console_text_bytes;
+ static int send_packet(const char *text){
+  unsigned off=0;size_t len=strlen(text);
+@@ -46,6 +47,9 @@
+   int recognized=which==P33_MON_STATUS?p33_monitor_state((const char*)console_text)>=0:
+     which==P33_MON_SHOW?(strstr((const char*)console_text,"IPC Parameter")&&strstr((const char*)console_text,"Base Info")&&strstr((const char*)console_text,"Parameters")):
+     which==P33_SEQ_STATUS?bytes>0:1;
++  if(which==P33_MON_STATUS&&recognized&&complete_return_status(name,console_raw,bytes)){
++   complete=1;break;
++  }
+   /* An empty mutating-command response is not execution evidence. The caller
+    * always follows START/CLEAN/STOP with a fresh, recognized STATUS query. */
+   if(recognized&&ns()-changed>=200000000ULL&&(needs_text||ns()-start>=350000000ULL)){complete=1;break;}

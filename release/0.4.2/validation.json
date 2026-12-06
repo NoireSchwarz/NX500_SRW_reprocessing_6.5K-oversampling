@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "base_release": "v0.4.1-integrated",
+  "base_sha256": "a85c2e3e6782eaa0b9d0400b554f3a42ab072fe98937a907e844ea0e94c13b39",
+  "full_install_uses_byte_identical_verified_lite_and_portrait6": true,
+  "upgrade_installer_replay": [
+    "original Portrait6",
+    "AF Power 05 and existing catalog",
+    "damaged payload rejected",
+    "already installed"
+  ],
+  "release_lifecycle_replay": [
+    "resource proof before shutdown acknowledgement",
+    "warm rearm",
+    "missing proof rejected",
+    "no per-run SD reports"
+  ],
+  "converter_replay": [
+    "19712-byte LUT",
+    "traditional Chinese note and scene",
+    "existing output preserved"
+  ],
+  "field_AF_Power_05_ms": {
+    "return_and_verify": 1190,
+    "shutdown_handoff": 1520
+  },
+  "final_combined_zip_tested_on_camera": false,
+  "assets": {
+    "NX500_0.4.2_Full_Install.zip": {
+      "sha256": "15ef7e9ae2bd4766643d89e9dcde8ec21a3057c7079f8f0ced4f5ab2c7e63274",
+      "bytes": 34953337
+    },
+    "NX500_0.4.2_Upgrade_from_0.4.1-integrated.zip": {
+      "sha256": "5ca0307703923f45a916be90fe61795749153e784edac7435011cb739bd89ece",
+      "bytes": 754538
+    },
+    "NX500-LUT-Converter.zip": {
+      "sha256": "a16302073bf41794787f49e90f642e9439f5e0cf383b3928751aa03a4071f346",
+      "bytes": 452283
+    },
+    "NX500_RVF_First_Connection_Windows.zip": {
+      "sha256": "4a44832b0c3a83b2ea79eb9725d61dd2f35d6db56961dfff18a1dfc47aeb5590",
+      "bytes": 12488
+    },
+    "SHA256SUMS.txt": {
+      "sha256": "848066d0abf009835524f32803910d25bf078027f3d263673328e369af9c4e87",
+      "bytes": 402
+    }
+  }
+}

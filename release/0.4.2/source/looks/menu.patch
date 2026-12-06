@@ -1,0 +1,814 @@
+--- a/src/browser.h
++++ b/src/browser.h
+@@ -1,6 +1,7 @@
+ /* SPDX-License-Identifier: AGPL-3.0-only */
+ #ifndef NXL_BROWSER_H
+ #define NXL_BROWSER_H
++#include "looks_text.h"
+ static int total_count,view[512],category,strength=100,active_strength=100;
+ static int favorite_count,strength_support;
+ static char favorites[512][81],cursors[8][81],ui_path[1024];
+@@ -10,8 +11,14 @@
+ static const char *group_names[]={"全部","收藏","人像","電影","風景","黑白","復古","其他"};
+ static const struct nxl_look_info *info_for(const char *id) {
+     for(unsigned i=0;i<sizeof nxl_look_infos/sizeof nxl_look_infos[0];++i)
+-        if(!strcmp(id,nxl_look_infos[i].id))return &nxl_look_infos[i];
+-    return &nxl_unknown_info;
++        if(!strcasecmp(id,nxl_look_infos[i].id))return look_text_resolve(id,&nxl_look_infos[i]);
++    return look_text_resolve(id,NULL);
++}
++static const char *imported_look_note(const struct nxl_look_info *info) {
++    if(!info->tone || info->tone==nxl_unknown_info.tone || !look_text_find(info->id))return NULL;
++    for(unsigned i=0;i<sizeof nxl_look_infos/sizeof nxl_look_infos[0];++i)
++        if(!strcasecmp(info->id,nxl_look_infos[i].id))return NULL;
++    return info->tone;
+ }
+ static const char *selected_id(void) {
+     return selected>0 && selected<=count?names[view[selected-1]]:"";
+--- /dev/null
++++ b/src/looks_note_font.h
+@@ -0,0 +1,129 @@
++/* Render catalogue text with the original NX500 font at LCD size. */
++#ifndef NXL_LOOKS_NOTE_FONT_H
++#define NXL_LOOKS_NOTE_FONT_H
++
++#include "ui_font.h"
++#include <ft2build.h>
++#include FT_FREETYPE_H
++#include <string.h>
++
++enum { LOOKS_NOTE_BYTES = 256, LOOKS_NOTE_LINES = 4, LOOKS_GLYPH_CACHE = 128 };
++static FT_Face looks_face;
++static int looks_face_tried;
++static struct nxl_ui_glyph looks_glyph_cache[LOOKS_GLYPH_CACHE];
++
++static unsigned looks_next_cp(const char **cursor)
++{
++    const unsigned char *p = (const unsigned char *)*cursor;
++    unsigned first = *p++;
++    *cursor = (const char *)p;
++    if (first < 0x80) return first;
++    unsigned tail = first >= 0xc2 && first < 0xe0 ? 1 :
++                    first >= 0xe0 && first < 0xf0 ? 2 :
++                    first >= 0xf0 && first < 0xf5 ? 3 : 0;
++    if (!tail) return 0xfffd;
++    unsigned point = first & (0x7f >> (tail + 1));
++    for (unsigned i = 0; i < tail; ++i) {
++        if ((p[i] & 0xc0) != 0x80) return 0xfffd;
++        point = (point << 6) | (p[i] & 0x3f);
++    }
++    if ((tail == 2 && point < 0x800) || (tail == 3 && point < 0x10000) ||
++        (point >= 0xd800 && point <= 0xdfff) || point > 0x10ffff) return 0xfffd;
++    *cursor = (const char *)(p + tail);
++    return point;
++}
++
++static FT_Face looks_font(void)
++{
++    if (looks_face_tried) return looks_face;
++    looks_face_tried = 1;
++    FT_Library library;
++    if (FT_Init_FreeType(&library)) return NULL;
++    if (FT_New_Face(library, "/usr/share/fonts/SDIC_GP_US_20120720.ttf", 0, &looks_face)) {
++        FT_Done_FreeType(library);
++        return NULL;
++    }
++    if (FT_Select_Charmap(looks_face, FT_ENCODING_UNICODE) || FT_Set_Pixel_Sizes(looks_face, 0, 24)) {
++        FT_Done_FreeType(library);
++        looks_face = NULL;
++    }
++    return looks_face;
++}
++
++static int looks_rasterize(unsigned cp, struct nxl_ui_glyph *glyph)
++{
++    FT_Face face = looks_font();
++    FT_UInt index = face ? FT_Get_Char_Index(face, cp) : 0;
++    if (!index || FT_Load_Glyph(face, index, FT_LOAD_RENDER | FT_LOAD_MONOCHROME | FT_LOAD_TARGET_MONO))
++        return 0;
++    FT_GlyphSlot slot = face->glyph;
++    const FT_Bitmap *bitmap = &slot->bitmap;
++    if (bitmap->width > 0 && bitmap->rows > 0 &&
++        (!bitmap->buffer || bitmap->pixel_mode != FT_PIXEL_MODE_MONO)) return 0;
++    memset(glyph, 0, sizeof *glyph);
++    glyph->cp = cp;
++    int step = (int)((slot->advance.x + 32) >> 6);
++    glyph->advance = step < 1 ? 1u : (unsigned)step;
++    for (int row = 0; row < bitmap->rows; ++row) {
++        int y = 23 - slot->bitmap_top + row;
++        if (y < 0 || y >= 28) continue;
++        const unsigned char *pixels = bitmap->buffer + row * bitmap->pitch;
++        for (int col = 0; col < bitmap->width; ++col) {
++            int x = slot->bitmap_left + col;
++            if (x >= 0 && x < 26 && (pixels[col / 8] & (0x80u >> (col % 8))))
++                glyph->row[y] |= 1u << x;
++        }
++    }
++    return 1;
++}
++
++static const struct nxl_ui_glyph *looks_stock_glyph(unsigned cp)
++{
++    struct nxl_ui_glyph *slot = &looks_glyph_cache[cp % LOOKS_GLYPH_CACHE];
++    if (slot->cp != cp && !looks_rasterize(cp, slot)) {
++        const struct nxl_ui_glyph *builtin = nxl_ui_glyph(cp);
++        if (builtin->cp == cp) {
++            *slot = *builtin;
++        } else {
++            /* An unsupported symbol gets one empty box, even for four-byte UTF-8. */
++            memset(slot, 0, sizeof *slot);
++            slot->advance = 17;
++            slot->row[6] = slot->row[20] = 0x7ffc;
++            for (unsigned row = 7; row < 20; ++row) slot->row[row] = 0x4004;
++        }
++        slot->cp = cp;
++    }
++    return slot;
++}
++
++static inline const struct nxl_ui_glyph *looks_menu_glyph(unsigned cp)
++{
++    const struct nxl_ui_glyph *glyph = nxl_ui_glyph(cp);
++    return glyph->cp == cp ? glyph : looks_stock_glyph(cp);
++}
++
++static unsigned looks_wrap_note(const char *text, unsigned width,
++                                char lines[LOOKS_NOTE_LINES][LOOKS_NOTE_BYTES + 1])
++{
++    unsigned count = 0;
++    while (*text && count < LOOKS_NOTE_LINES) {
++        while (*text == ' ') ++text;
++        if (!*text) break;
++        const char *end = text;
++        unsigned pixels = 0;
++        while (*end) {
++            const char *next = end;
++            unsigned step = looks_stock_glyph(looks_next_cp(&next))->advance;
++            if (pixels + step > width || (size_t)(next - text) > LOOKS_NOTE_BYTES) break;
++            pixels += step;
++            end = next;
++        }
++        if (end == text) break;
++        memcpy(lines[count], text, (size_t)(end - text));
++        lines[count++][end - text] = 0;
++        text = end;
++    }
++    return count;
++}
++
++#endif
+--- /dev/null
++++ b/src/looks_text.h
+@@ -0,0 +1,161 @@
++/* User-edited UTF-8 metadata for the NX500's raw LUT library. */
++#ifndef NXL_LOOKS_TEXT_H
++#define NXL_LOOKS_TEXT_H
++
++#include <fcntl.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <strings.h>
++#include <unistd.h>
++
++#include "look_info.h"
++
++enum { LOOKS_TEXT_CAPACITY = 65536, LOOKS_TEXT_ROWS = 512, LOOKS_TEXT_TABLE = 19652, LOOKS_TEXT_SLOT = 19712 };
++
++static const char *look_text_groups[] = {"portrait", "cinema", "landscape", "mono", "retro", "other", "loglut"};
++static char look_text_bytes[LOOKS_TEXT_CAPACITY + 1];
++static struct nxl_look_info look_text_rows[LOOKS_TEXT_ROWS];
++static size_t look_text_count;
++
++static int look_text_id(const char *id)
++{
++    size_t n = strspn(id, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-");
++    return n > 0 && n <= 80 && !id[n];
++}
++
++static struct nxl_look_info *look_text_find(const char *id)
++{
++    for (size_t i = 0; i < look_text_count; ++i)
++        if (!strcasecmp(id, look_text_rows[i].id)) return &look_text_rows[i];
++    return NULL;
++}
++
++static int look_text_field(const char *field)
++{
++    if (!field) return 1;
++    size_t n = 0;
++    while (field[n]) {
++        unsigned char ch = (unsigned char)field[n++];
++        if (ch < 32 || ch == 127 || n > 256) return 0;
++    }
++    return 1;
++}
++
++static void look_text_add(char *line)
++{
++    line += strspn(line, " \t");
++    if (!*line || *line == '#' || look_text_count == LOOKS_TEXT_ROWS) return;
++    char *class_text = line + strcspn(line, " \t");
++    if (!*class_text) return;
++    *class_text++ = 0;
++    class_text += strspn(class_text, " \t");
++    if (!look_text_id(line) || look_text_find(line) || *class_text < '2' || *class_text > '8') return;
++    int category = *class_text++ - '2';
++    if (*class_text && *class_text != ' ' && *class_text != '\t' && *class_text != '#') return;
++    char *fields[3] = {NULL, NULL, NULL};
++    if (*class_text == '\t') {
++        char *next = class_text + 1;
++        for (size_t i = 0; i < 3 && next; ++i) {
++            fields[i] = next;
++            next = strchr(next, '\t');
++            if (next) *next++ = 0;
++            if (!look_text_field(fields[i])) return;
++        }
++        if (next) return;
++    } else {
++        class_text += strspn(class_text, " ");
++        if (*class_text && *class_text != '#') return;
++    }
++    const struct nxl_look_info row = {line, fields[0], fields[1], fields[2], look_text_groups[category]};
++    look_text_rows[look_text_count++] = row;
++}
++
++static int look_text_load_file(const char *path)
++{
++    look_text_count = 0;
++    int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
++    if (fd < 0) return 0;
++    FILE *file = fdopen(fd, "rb");
++    if (!file) {
++        close(fd);
++        return 0;
++    }
++    size_t bytes = fread(look_text_bytes, 1, sizeof look_text_bytes, file);
++    int bad = ferror(file);
++    fclose(file);
++    if (bad || bytes > LOOKS_TEXT_CAPACITY || memchr(look_text_bytes, 0, bytes)) return 0;
++    look_text_bytes[bytes] = 0;
++    char *line = look_text_bytes;
++    if (bytes >= 3 && !memcmp(line, "\xef\xbb\xbf", 3)) line += 3;
++    while (*line) {
++        char *next = strchr(line, '\n');
++        if (next) *next++ = 0;
++        size_t used = strlen(line);
++        if (used && line[used - 1] == '\r') line[used - 1] = 0;
++        look_text_add(line);
++        if (!next) break;
++        line = next;
++    }
++    return 1;
++}
++
++#define LOOKS_BOOT_CATALOG "/tmp/nx-lut-lite/looks-catalog.txt"
++
++static int look_text_load(void)
++{
++    look_text_count = 0;
++    const char *library = getenv("NX_LUT_LOOKS");
++    if (!library || *library != '/') library = "/mnt/mmc/looks";
++    char path[1024];
++    int length = snprintf(path, sizeof path, "%s/looks.txt", library);
++    if (length < 0 || (size_t)length >= sizeof path) return 0;
++    const char *boot = getenv("NXL_LOOKS_BOOT");
++    if (boot && !strcmp(boot, LOOKS_BOOT_CATALOG) &&
++        !strcmp(library, "/mnt/mmc/looks") && access(path, R_OK) == 0 &&
++        look_text_load_file(boot)) return 1;
++    return look_text_load_file(path);
++}
++
++static inline int look_text_write_cache(void)
++{
++    if (!look_text_load()) return 1;
++    for (size_t i = 0; i < look_text_count; ++i) {
++        const struct nxl_look_info *entry = &look_text_rows[i];
++        size_t group = 0;
++        while (strcmp(look_text_groups[group], entry->group)) ++group;
++        if (printf("%s\t%u\t%s\t%s\t%s\n", entry->id, (unsigned)group + 2,
++                   entry->name ? entry->name : "", entry->tone ? entry->tone : "",
++                   entry->scene ? entry->scene : "") < 0) return 1;
++    }
++    return fflush(NULL) == EOF;
++}
++
++static const struct nxl_look_info *look_text_resolve(const char *id, const struct nxl_look_info *release)
++{
++    struct nxl_look_info *entry = look_text_find(id);
++    if (!entry || (release && (!strcmp(release->group, "loglut") != !strcmp(entry->group, "loglut"))))
++        return release ? release : &nxl_unknown_info;
++    if (!entry->name || !*entry->name) entry->name = release ? release->name : entry->id;
++    if (!entry->tone || !*entry->tone) entry->tone = release ? release->tone : nxl_unknown_info.tone;
++    if (!entry->scene || !*entry->scene) entry->scene = release ? release->scene : nxl_unknown_info.scene;
++    return entry;
++}
++
++static int look_text_slot(const char *path)
++{
++    FILE *file = fopen(path, "rb");
++    if (!file) return 0;
++    unsigned char slot[LOOKS_TEXT_SLOT];
++    size_t bytes = fread(slot, 1, sizeof slot, file);
++    int valid = bytes == sizeof slot && fgetc(file) == EOF && !ferror(file);
++    fclose(file);
++    if (!valid) return 0;
++    for (size_t i = 3; i < LOOKS_TEXT_TABLE; i += 4) if (slot[i]) return 0;
++    for (unsigned i = 0; i < 3; ++i)
++        if (memcmp(slot + LOOKS_TEXT_TABLE + 4 * i, slot + LOOKS_TEXT_TABLE - 4, 4)) return 0;
++    for (size_t i = LOOKS_TEXT_TABLE + 12; i < sizeof slot; ++i) if (slot[i]) return 0;
++    return 1;
++}
++
++#endif
+--- a/src/menu.c
++++ b/src/menu.c
+@@ -5,7 +5,7 @@
+  */
+ #include "common.h"
+ #include "font.h"
+-#include "ui_font.h"
++#include "looks_note_font.h"
+ #include "look_info.h"
+ #include "ui_state.h"
+ #include "ui_i18n.h"
+@@ -143,9 +143,9 @@
+             int saved=errno;launch_event("EXEC_FAILED",manager,127,saved);fprintf(stderr,"MENU_EXEC_ERROR target=%s errno=%d\n",manager,saved);_exit(127);
+         }
+         if(!strcmp(mode,"memory-test") || !strcmp(mode,"prepare-full") || !strcmp(mode,"restore-camera") || !strcmp(mode,"rearm-session") || !strcmp(mode,"auto-init-test")) {
+-            char script[1200];snprintf(script,sizeof script,"%s",engine);
+-            char *slash=strrchr(script,'/');if(!slash){launch_event("SCRIPT_PATH_INVALID",engine,127,EINVAL);fputs("MENU_EXEC_ERROR missing script parent\n",stderr);_exit(127);}
+-            snprintf(slash+1,sizeof script-(size_t)(slash+1-script),"%s",!strcmp(mode,"auto-init-test")?"auto-init.sh":"memory-test.sh");
++            char script[1200];const char *root=getenv("NX_LUT_ROOT");
++            if(!root || root[0]!='/' || snprintf(script,sizeof script,"%s/%s",root,
++                !strcmp(mode,"auto-init-test")?"auto-init.sh":"memory-test.sh")>=(int)sizeof script)_exit(127);
+             launch_event("EXEC_ATTEMPT",script,0,0);
+             if(!strcmp(mode,"auto-init-test"))execl("/bin/sh","sh",script,(char*)0);
+             else if(!strcmp(mode,"prepare-full"))execl("/bin/sh","sh",script,"--prepare-full",(char*)0);
+@@ -172,6 +172,7 @@
+     if(f) {int n;if(fscanf(f,"%d",&n)==1 && strength_ok(n))active_strength=n;fclose(f);}
+ }
+ static void load_names(void) {
++    look_text_load();
+     int fd;pid_t c=backend("list","",&fd);if(c<0)return;
+     FILE *f=fdopen(fd,"r");char line[256];
+     if(f) {while(fgets(line,sizeof line,f)) {
+@@ -230,9 +231,9 @@
+         launch_event(reason,manager,code,read_error);if(used)launch_output("STATUS_STDOUT",output,used);
+     }
+ }
+-#include "../../../core/src/sha256.h"
++#include "sha256.h"
+ #define NP_FSTAT srw_fstat
+-#include "../../../common/progress_journal.h"
++#include "progress_journal.h"
+ /* Last complete append record; old SD replacement snapshots are not read. */
+ static void load_progress_status(void) {
+     memset(&progress_status,0,sizeof progress_status);progress_polled=ticks();
+@@ -261,19 +262,12 @@
+ static void fill(int x,int y,int w,int h,unsigned long pixel) {
+     XSetForeground(dpy,gc,pixel); XFillRectangle(dpy,canvas,gc,x,y,(unsigned)w,(unsigned)h);
+ }
+-static unsigned next_cp(const char **p) {
+-    const unsigned char *s=(const unsigned char *)*p; unsigned c=*s++;
+-    if (c>=0xe0 && c<=0xef && s[0] && s[1] && (s[0]&0xc0)==0x80 && (s[1]&0xc0)==0x80) {
+-        c=((c&15)<<12)|((s[0]&63)<<6)|(s[1]&63); s+=2;
+-    } else if(c>=0xc2 && c<=0xdf && s[0] && (s[0]&0xc0)==0x80) { c=((c&31)<<6)|(s[0]&63); ++s; }
+-    else if(c>=128) c='?';
+-    *p=(const char *)s; return c;
+-}
+-static void text(int x,int y,const char *s) {
+-    s=nxl_ui_text(s);
++typedef const struct nxl_ui_glyph *(*menu_glyph_lookup)(unsigned);
++
++static void bitmap_text(int x,int y,const char *s,menu_glyph_lookup glyph) {
+     XRectangle runs[1800]; int n=0;
+     while(*s && x<704) {
+-        const struct nxl_ui_glyph *g=nxl_ui_glyph(next_cp(&s));
++        const struct nxl_ui_glyph *g=glyph(looks_next_cp(&s));
+         for(int row=0;row<28;++row) for(int c=0;c<26;) {
+             if(!(g->row[row]&(1u<<c))) { ++c; continue; }
+             int first=c; while(c<26 && (g->row[row]&(1u<<c))) ++c;
+@@ -284,16 +278,27 @@
+     }
+     if(n) XFillRectangles(dpy,canvas,gc,runs,n);
+ }
+-static void limited_text(int x,int y,const char *s,int width) {
+-    s=nxl_ui_text(s);
+-    char out[256]; unsigned n=0; int used=0; const char *p=s;
++static void text(int x,int y,const char *s) {
++    bitmap_text(x,y,nxl_ui_text(s),looks_menu_glyph);
++}
++static void bitmap_limited(int x,int y,const char *s,int width,menu_glyph_lookup glyph) {
++    char out[260]; unsigned n=0; int used=0; const char *p=s;
+     while(*p) {
+-        const char *begin=p; const struct nxl_ui_glyph *g=nxl_ui_glyph(next_cp(&p));
+-        if((width<24 || used+g->advance>(unsigned)(width-24)) && *p) { memcpy(out+n,"...",3); n+=3; break; }
++        const char *begin=p;
++        const struct nxl_ui_glyph *g=glyph(looks_next_cp(&p));
++        if(used+(int)g->advance+(*p?24:0)>width) {
++            memcpy(out+n,"...",3); n+=3; break;
++        }
+         unsigned len=(unsigned)(p-begin); if(n+len>=sizeof out-4)break;
+         memcpy(out+n,begin,len); n+=len; used+=g->advance;
+     }
+-    out[n]=0; text(x,y,out);
++    out[n]=0; bitmap_text(x,y,out,glyph);
++}
++static void limited_text(int x,int y,const char *s,int width) {
++    bitmap_limited(x,y,nxl_ui_text(s),width,looks_menu_glyph);
++}
++static void catalogue_text(int x,int y,const char *s,int width) {
++    bitmap_limited(x,y,s,width,looks_stock_glyph);
+ }
+ static const struct nxl_look_info *selected_info(void) {
+     if(!selected) return &nxl_restore_info;
+@@ -410,7 +415,7 @@
+         int i=first+row,y=104+row*56;
+         if(i==selected)for(int k=0;k<8;++k)fill(96,y+k*7,588,7,sidebar_focus?button_bg:selection_colors[k]);
+         if(i!=selected)fill(108,y+55,568,1,line_color);
+-        XSetForeground(dpy,gc,ink);limited_text(122,y+14,row_title(i),430);
++        XSetForeground(dpy,gc,ink);catalogue_text(122,y+14,row_title(i),430);
+         if(i>0 && i<=count && favorite_index(names[view[i-1]])>=0) {
+             XSetForeground(dpy,gc,ink);text(98,y+14,"★");
+         }
+@@ -434,10 +439,10 @@
+     if(help.visible) {
+         int y=(selected%5)<=2?270:100;
+         fill(102,y+3,592,144,dark);fill(100,y,592,144,panel);frame(100,y,592,144,muted);
+-        XSetForeground(dpy,gc,ink);limited_text(118,y+12,row_title(selected),390);text(552,y+12,"MENU 關閉");
++        XSetForeground(dpy,gc,ink);catalogue_text(118,y+12,row_title(selected),390);text(552,y+12,"MENU 關閉");
+         fill(116,y+48,560,1,line_color);
+         const struct nxl_look_info *info=selected_info();
+-        XSetForeground(dpy,gc,ink);limited_text(118,y+57,info->tone,554);limited_text(118,y+92,info->scene,554);
++        XSetForeground(dpy,gc,ink);catalogue_text(118,y+57,info->tone,554);catalogue_text(118,y+92,info->scene,554);
+     }
+     publish_ui();
+ }
+@@ -703,6 +708,17 @@
+ /* Kept in a separate include so tests execute this actual lifecycle. */
+ #include "menu_rearm.inc"
+ int main(int argc,char **argv) {
++    if(argc==2 && !strcmp(argv[1],"--looks-text-preload")) {
++        unsetenv("NXL_LOOKS_BOOT");
++        return look_text_write_cache();
++    }
++    if(argc==2 && !strcmp(argv[1],"--looks-text-list")) {
++        look_text_load();
++        for(size_t i=0;i<look_text_count;++i)
++            printf("%s\t%s\n",look_text_rows[i].id,!strcmp(look_text_rows[i].group,"loglut")?"VLOG":"STD");
++        return 0;
++    }
++    if(argc==3 && !strcmp(argv[1],"--looks-text-slot"))return look_text_slot(argv[2])?0:1;
+     /* Installer probe: no firmware, X11, input, lock or backend access. */
+     if(argc>1 && !strcmp(argv[1],"--version")) {
+         puts("NX_LUT_MENU_VERSION=" NXL_DEMO_VERSION);puts("NX_LUT_RELEASE=0.4.1; TRADITIONAL_CHINESE; R8F_M3_PARAMS; VLOG_LIBRARY_VID_ONLY; RVF_HALF_PRESS_STOP; RVF_EXIT_07; RVF_NATIVE_PROMPT; RVF_LCD_KEEPALIVE");
+@@ -756,7 +772,7 @@
+     }
+     const char *base=getenv("NX_LUT_ROOT");
+     if (!base || base[0]!='/' || strlen(base)>1000) return 2;
+-    snprintf(engine,sizeof engine,"%s/lut.sh",base);
++    snprintf(engine,sizeof engine,"%s/looks-runtime-v2/lut.sh",base);
+     signal(SIGTERM,stop); signal(SIGINT,stop); signal(SIGHUP,stop); signal(SIGCHLD,SIG_DFL);
+     if(vlog_shortcut){
+         video_menu_start(24);
+--- a/src/menu_lut_detail_v2.inc
++++ b/src/menu_lut_detail_v2.inc
+@@ -13,6 +13,7 @@
+ static int detail_committed_params[4],detail_pa[4],detail_pb[4];static size_t detail_used;
+ static const char*detail_labels[]={"濃淡","色相","銳度","對比"};
+ static void detail_draw(void);
++static int detail_panel_height;
+ 
+ static const char*detail_short_name(const char*id){
+  if(!strcmp(id,"off"))return detail_log_scope?"純Log":"原廠";
+@@ -112,7 +113,7 @@
+  (void)detail_cache_save();
+  detail_return=where;if(detail_child||detail_dirty)return;
+  detail_dialog_close();detail_visible=0;if(!detail_log_scope)selected=detail.cursor;detail_reset_inputs();notice[0]=0;
+- if(where==1){snprintf(notice,sizeof notice,"%s",detail_message);nxl_window_place(dpy,win,0,0,720,480,ticks());XMapRaised(dpy,win);XSetInputFocus(dpy,win,RevertToPointerRoot,CurrentTime);detail_hidden=0;}
++ if(where==1){detail_panel_height=0;snprintf(notice,sizeof notice,"%s",detail_message);nxl_window_place(dpy,win,0,0,720,480,ticks());XMapRaised(dpy,win);XSetInputFocus(dpy,win,RevertToPointerRoot,CurrentTime);detail_hidden=0;}
+  else{action=0;quitting=1;}
+ }
+ static int detail_params_valid(const int*p){return p[0]>=0&&p[0]<=100&&p[0]%5==0&&p[1]>=-10&&p[1]<=10&&p[2]>=-10&&p[2]<=10&&p[3]>=-10&&p[3]<=10;}
+@@ -121,7 +122,7 @@
+  if(selected>count||rearm_child>0)return 0;if(access("/tmp/nx-lut-lite/clean-log.policy",F_OK)==0){strcpy(notice,"請先還原V‑Log，再編輯普通LUT");return 1;}detail_log_scope=0;
+  if(count<0||count>=512)return 1;if(!menu_modal_input_take())return 1;detail_view[0]=-1;memcpy(detail_view+1,view,(size_t)count*sizeof *view);ld_begin(&detail,count+1,selected,selected?effective_strength():0,category);
+  detail_visible=1;detail_return=detail_dirty=detail_done=detail_eof=0;detail_committed_b[0]=detail_message[0]=0;detail_reset_inputs();
+- nxl_window_place(dpy,win,0,240,720,240,ticks());nxl_help_close(&help);if(!detail_load_parameters())strcpy(detail_message,"調整參數或按OK套用");return 1;
++ detail_panel_height=240;nxl_window_place(dpy,win,0,240,720,240,ticks());nxl_help_close(&help);if(!detail_load_parameters())strcpy(detail_message,"調整參數或按OK套用");return 1;
+ }
+ 
+ static int detail_open_log(void){
+@@ -132,7 +133,7 @@
+  if(!menu_modal_input_take())return 1;
+  detail_log_scope=1;ld_begin(&detail,n,at,at?100:0,0);
+  detail_visible=1;detail_return=detail_dirty=detail_done=detail_eof=0;detail_committed_b[0]=detail_message[0]=0;detail_reset_inputs();
+- nxl_window_place(dpy,win,0,240,720,240,ticks());nxl_help_close(&help);if(!detail_load_parameters())strcpy(detail_message,"調整參數或按OK套用");return 1;
++ detail_panel_height=240;nxl_window_place(dpy,win,0,240,720,240,ticks());nxl_help_close(&help);if(!detail_load_parameters())strcpy(detail_message,"調整參數或按OK套用");return 1;
+ }
+ 
+ static void detail_result_action(int result){
+@@ -217,17 +218,48 @@
+  }else if(detail_message[0]&&!detail.prepared&&detail_message_until&&ticks()>=detail_message_until){detail_message[0]=0;detail_message_until=0;return 1;}else if(detail_dirty&&(detail_return||ticks()>=detail_due)){detail_start();return 1;}else if(detail_return){detail_close(detail_return);return 1;}return 0;
+ }
+ static void detail_draw(void){
+- if(detail_hidden)return;canvas=win;fill(0,0,720,240,bg);fill(0,0,720,3,accent);fill(0,38,720,1,line_color);
+- char line[200];snprintf(line,sizeof line,"LUT / %s / A",detail_log_scope?"Log LUT":group_names[category]);XSetForeground(dpy,gc,ink);limited_text(20,5,line,320);XSetForeground(dpy,gc,muted);text(350,5,detail_log_scope?"Log專用":"EV 混合");text(510,5,"MENU 返回");
++ if(detail_hidden)return;
++ const struct nxl_look_info *info=info_for(detail_name(detail.cursor));
++ const char *note=imported_look_note(info);
++ char note_lines[LOOKS_NOTE_LINES][LOOKS_NOTE_BYTES+1];
++ unsigned notes=note ? looks_wrap_note(note,680,note_lines) : 0;
++ int height=240+26*(int)notes;
++ if(height!=detail_panel_height){
++  nxl_window_place(dpy,win,0,480-height,720,height,ticks());
++  detail_panel_height=height;
++ }
++ canvas=win;fill(0,0,720,height,bg);fill(0,0,720,3,accent);fill(0,38,720,1,line_color);
++ char line[200];snprintf(line,sizeof line,"LUT / %s / A",detail_log_scope?"Log LUT":group_names[category]);
++ XSetForeground(dpy,gc,ink);limited_text(20,5,line,320);XSetForeground(dpy,gc,muted);
++ if(notes){
++  /* The buttons keep their existing touch areas. The note panel carries only the note. */
++  if(!detail_log_scope){frame(354,6,36,26,line_color);text(363,6,"B");}
++  frame(651,6,36,26,line_color);text(661,6,"<");
++ }else{
++  text(350,5,detail_log_scope?"Log專用":"EV 混合");text(510,5,"MENU 返回");
++ }
+  int first=detail.cursor>2?detail.cursor-2:0;if(first>detail.count-5)first=detail.count>5?detail.count-5:0;
+- for(int i=0;i<5;i++){int index=first+i,x=20+i*136;if(index>=detail.count)continue;fill(x,44,128,48,index==detail.cursor?panel:button_bg);frame(x,44,128,48,index==detail.cursor?accent:line_color);XSetForeground(dpy,gc,index==detail.cursor?ink:muted);const char*id=detail_name(index);limited_text(x+8,53,detail_short_name(id),114);}
++ for(int i=0;i<5;i++){int index=first+i,x=20+i*136;if(index>=detail.count)continue;fill(x,44,128,48,index==detail.cursor?panel:button_bg);frame(x,44,128,48,index==detail.cursor?accent:line_color);XSetForeground(dpy,gc,index==detail.cursor?ink:muted);const char*id=detail_name(index);catalogue_text(x+8,53,detail_short_name(id),114);}
+  fill(20,103,680,4,button_bg);int width=680/(detail.count?detail.count:1);if(width<12)width=12;if(width>680)width=680;fill(20+(680-width)*detail.cursor/(detail.count>1?detail.count-1:1),101,width,8,accent);
+  int value=detail.parameter?(detail.a[detail.parameter]+10)*5:detail.a[0];snprintf(line,sizeof line,"%s %s%d%s",detail_labels[detail.parameter],detail.parameter&&detail.a[detail.parameter]>0?"+":"",detail.a[detail.parameter],detail.parameter?"":"%");XSetForeground(dpy,gc,ink);text(20,119,line);fill(240,132,440,4,line_color);fill(240,132,value*440/100,4,accent);fill(236+value*440/100,124,8,20,ink);
+  for(int i=0;i<4;i++){int x=20+i*170;fill(x,160,162,38,detail.parameter==i?panel:button_bg);XSetForeground(dpy,gc,detail.parameter==i?accent:ink);snprintf(line,sizeof line,"%s %d%s",detail_labels[i],detail.a[i],i?"":"%");text(x+10,164,line);}
+- XSetForeground(dpy,gc,muted);limited_text(20,207,detail_message[0]?detail_message:info_for(detail_name(detail.cursor))->tone,680);publish_ui();
++ if(notes){
++  fill(20,201,680,1,line_color);
++  XSetForeground(dpy,gc,ink);
++  for(unsigned i=0;i<notes;++i)bitmap_text(20,204+26*(int)i,note_lines[i],looks_stock_glyph);
++  if(detail_message[0]){
++   XSetForeground(dpy,gc,muted);
++   limited_text(20,205+26*(int)notes,detail_message,680);
++  }
++ }else{
++  XSetForeground(dpy,gc,muted);
++  if(detail_message[0])limited_text(20,207,detail_message,680);
++  else catalogue_text(20,207,info->tone,680);
++ }
++ publish_ui();
+  if(detail.level!=LD_A&&detail_dialog){canvas=detail_dialog;fill(0,0,560,224,bg);frame(0,0,560,224,accent);XSetForeground(dpy,gc,ink);text(16,2,detail.level==LD_B_LIST?"選擇混合 B":"調整 B 參數");
+   if(detail.level==LD_B_LIST){for(int i=0;i<8;i++){int x=16+i*66;fill(x,34,64,34,i==detail.b_category?panel:button_bg);XSetForeground(dpy,gc,i==detail.b_category?accent:ink);text(x+4,36,group_names[i]);}
+-   int start=detail.b_cursor/3*3;for(int i=0;i<3;i++){int n=start+i;if(n>=detail.b_count)break;fill(16,72+i*34,528,32,n==detail.b_cursor?panel:button_bg);XSetForeground(dpy,gc,n==detail.b_cursor?ink:muted);const char*id=names[detail_b_view[n]];const struct nxl_look_info*info=info_for(id);limited_text(26,74+i*34,info==&nxl_unknown_info?id:info->name,500);}
++   int start=detail.b_cursor/3*3;for(int i=0;i<3;i++){int n=start+i;if(n>=detail.b_count)break;fill(16,72+i*34,528,32,n==detail.b_cursor?panel:button_bg);XSetForeground(dpy,gc,n==detail.b_cursor?ink:muted);const char*id=names[detail_b_view[n]];const struct nxl_look_info*info=info_for(id);catalogue_text(26,74+i*34,info==&nxl_unknown_info?id:info->name,500);}
+   }else for(int i=0;i<4;i++){int y=38+i*34;fill(16,y,528,32,i==detail.b_parameter?panel:bg);snprintf(line,sizeof line,"%s %d%s",detail_labels[i],detail.b[i],i?"":"%");XSetForeground(dpy,gc,i==detail.b_parameter?accent:ink);text(24,y,line);int v=i?(detail.b[i]+10)*5:detail.b[0];fill(220,y+16,310,3,line_color);fill(220,y+16,v*310/100,3,accent);}
+   fill(16,182,264,36,button_bg);fill(288,182,256,36,panel);XSetForeground(dpy,gc,ink);text(34,185,"MENU 返回");XSetForeground(dpy,gc,accent);text(322,185,detail.level==LD_B_LIST?"OK 參數":"準備混合");canvas=win;
+  }XFlush(dpy);
+--- a/src/menu_lut_picker.inc
++++ b/src/menu_lut_picker.inc
+@@ -36,7 +36,7 @@
+  int first=lut_picker_cursor/5*5;for(int i=0;i<5&&first+i<lut_picker_count;i++){int row=first+i,y=155+i*40;
+   if(row==lut_picker_cursor)fill(116,y,564,38,selection_colors[3]);XSetForeground(dpy,gc,ink);
+   const char*id=lut_picker_id(row);const struct nxl_look_info*info=info_for(id);const char*label=row?(!strcmp(info->id,id)?info->name:id):"OFF / ORIGINAL";
+-  limited_text(126,y+5,label,540);
++  catalogue_text(126,y+5,label,540);
+  }
+  char page[48];snprintf(page,sizeof page,"%d / %d",lut_picker_cursor+1,lut_picker_count);XSetForeground(dpy,gc,muted);text(122,366,"OK SELECT / MENU BACK");limited_text(566,366,page,116);
+  if(lut_picker_count==1){XSetForeground(dpy,gc,muted);text(128,208,"No favorites yet");}
+--- a/src/menu_progress.inc
++++ b/src/menu_progress.inc
+@@ -73,7 +73,7 @@
+ static void task_progress_complete(int confirmed,int check){nxl_progress_view_finish(&task_progress,confirmed,check);task_progress_paint();}
+ static void task_progress_close(void){if(task_phase_fd>=0){close(task_phase_fd);task_phase_fd=-1;}if(task_progress_visible){if(!task_progress_reused){XFreeGC(dpy,gc);XDestroyWindow(dpy,win);XCloseDisplay(dpy);dpy=NULL;canvas=0;}task_progress_visible=0;}task_progress_reused=0;unsetenv("NX51_PROGRESS_UI");unsetenv("NX51_PROGRESS_TOKEN");}
+ static void task_progress_return(const char*root){
+- char program[1200];if(!root||snprintf(program,sizeof program,"%s/bin/nxl-menu",root)>=(int)sizeof program)return;
++ char program[1200];if(!root||snprintf(program,sizeof program,"%s/looks-runtime-v2/bin/nxl-menu",root)>=(int)sizeof program)return;
+  launch_event("PROGRESS_RETURN_TO_MENU",program,0,0);execl(program,program,"--task-result",(char*)NULL);
+  launch_event("PROGRESS_MENU_EXEC_FAILED",program,-1,errno);
+ }
+--- /dev/null
++++ b/src/progress_journal.h
+@@ -0,0 +1,48 @@
++/* SPDX-License-Identifier: AGPL-3.0-only. Human display, no hardware authority.
++ * Fixed checksummed append records avoid replacement of an SD directory leaf.
++ * Readers ignore a torn tail and show only the last complete valid record. */
++#ifndef NX_PROGRESS_JOURNAL_H
++#define NX_PROGRESS_JOURNAL_H
++#include <stdint.h>
++#include <stddef.h>
++#include <string.h>
++#include <stdlib.h>
++#include <unistd.h>
++#include <fcntl.h>
++#include <errno.h>
++#include <sys/stat.h>
++#include <sys/file.h>
++#include <time.h>
++#ifndef NP_FSTAT
++#define NP_FSTAT fstat
++#endif
++#define NP_MAGIC 0x3250474eu
++struct np_record {uint32_t magic,version,bytes,sequence,pid,mono_sec,mono_nsec;char phase[52],state[52],detail[1032],stamp[68],operation[36];unsigned char reserved[748],digest[32];};
++_Static_assert(sizeof(struct np_record)==2048,"progress record ABI");
++static int np_text(const char*s,unsigned cap,int id){unsigned n=0;for(;n<cap&&s[n];n++){unsigned char c=s[n];if(c<32||c==127||(id&&!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'||c=='-')))return 0;}return n>0&&n<cap;}
++static void np_digest(const struct np_record*r,unsigned char out[32]){struct sha256 h;sha256_init(&h);sha256_update(&h,r,offsetof(struct np_record,digest));sha256_final(&h,out);}
++static int np_operation(const char*t){return t&&strlen(t)==32&&strspn(t,"0123456789abcdef")==32;}
++#include "stage_channel.h"
++static int np_valid(const struct np_record*r){unsigned char d[32];if(r->magic!=NP_MAGIC||(r->version!=2&&r->version!=3)||r->bytes!=sizeof *r||!r->sequence||r->pid<2||r->mono_nsec>=1000000000u||!np_text(r->phase,49,1)||!np_text(r->state,49,1)||!np_text(r->detail,1025,0)||!np_text(r->stamp,65,0))return 0;
++ if(r->version==3){if(r->operation[32]||r->operation[33]||r->operation[34]||r->operation[35]||!np_operation(r->operation))return 0;}else for(unsigned i=0;i<sizeof r->operation;i++)if(r->operation[i])return 0;
++ for(unsigned i=0;i<sizeof r->reserved;i++)if(r->reserved[i])return 0;np_digest(r,d);return !memcmp(d,r->digest,32);}
++static int np_last_fd(int fd,struct np_record*out){
++ struct stat st;if(NP_FSTAT(fd,&st)||!S_ISREG(st.st_mode)||st.st_size<2048||st.st_size>64*1024*1024)return 0;
++ off_t at=st.st_size/2048*2048;for(unsigned n=0;at>=2048&&n<64;n++){at-=2048;if(pread(fd,out,sizeof *out,at)==sizeof *out&&np_valid(out))return 1;}return 0;
++}
++static int np_last(const char*path,struct np_record*out){int fd=open(path,O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK);if(fd<0)return 0;int ok=np_last_fd(fd,out);if(close(fd))ok=0;return ok;}
++static int np_publish(const char*path,const char*phase,const char*state,const char*detail){
++ struct np_record r={0},old;if(!np_text(phase,49,1)||!np_text(state,49,1)||!np_text(detail,1025,0))return 0;
++ int fd=open(path,O_RDWR|O_CREAT|O_APPEND|O_NOFOLLOW|O_CLOEXEC,0600);if(fd<0)return 0;struct stat st;int ok=!flock(fd,LOCK_EX)&&!NP_FSTAT(fd,&st)&&S_ISREG(st.st_mode)&&st.st_size>=0&&st.st_size<64*1024*1024;
++ if(ok&&st.st_size%2048)ok=!ftruncate(fd,st.st_size/2048*2048);
++ r.magic=NP_MAGIC;r.version=2;r.bytes=sizeof r;r.sequence=np_last_fd(fd,&old)?old.sequence+1:1;r.pid=(uint32_t)getpid();
++#ifdef NP_MAX_RECORDS
++ if(ok&&st.st_size>=(off_t)(NP_MAX_RECORDS*sizeof r))ok=!ftruncate(fd,0);
++#endif
++
++ const char*operation=getenv("NX51_PROGRESS_TOKEN");if(np_operation(operation)){r.version=3;strcpy(r.operation,operation);}
++ struct timespec mono;if(clock_gettime(CLOCK_MONOTONIC,&mono))ok=0;else{r.mono_sec=(uint32_t)mono.tv_sec;r.mono_nsec=(uint32_t)mono.tv_nsec;}
++ strcpy(r.phase,phase);strcpy(r.state,state);strcpy(r.detail,detail);strcpy(r.stamp,"UNAVAILABLE");np_digest(&r,r.digest);
++ if(ok)ok=np_valid(&r)&&write(fd,&r,sizeof r)==sizeof r&&!fsync(fd);if(close(fd))ok=0;if(np_valid(&r))np_stage_send(&r);return ok;
++}
++#endif
+--- /dev/null
++++ b/src/sha256.h
+@@ -0,0 +1,95 @@
++/* SPDX-License-Identifier: AGPL-3.0-only */
++#ifndef P24_SHA256_H
++#define P24_SHA256_H
++#include <stdint.h>
++#include <stddef.h>
++#include <string.h>
++struct sha256 {uint32_t h[8];uint64_t bytes;unsigned used;unsigned char block[64];};
++static uint32_t rotr32(uint32_t x,unsigned n){return x>>n|x<<(32-n);}
++static uint32_t be32(const unsigned char *b){return (uint32_t)b[0]<<24|(uint32_t)b[1]<<16|(uint32_t)b[2]<<8|b[3];}
++static void sha256_block(struct sha256 *s,const unsigned char *b){
++ static const uint32_t k[64]={0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
++ uint32_t w[64];for(unsigned i=0;i<16;i++)w[i]=be32(b+4*i);
++ for(unsigned i=16;i<64;i++){uint32_t x=w[i-15],y=w[i-2];w[i]=w[i-16]+(rotr32(x,7)^rotr32(x,18)^(x>>3))+w[i-7]+(rotr32(y,17)^rotr32(y,19)^(y>>10));}
++ uint32_t a=s->h[0],bb=s->h[1],c=s->h[2],d=s->h[3],e=s->h[4],f=s->h[5],g=s->h[6],h=s->h[7];
++ /* Rotate variable roles instead of copying six state words each round. */
++#define NXL_SHA_R(A,B,C,D,E,F,G,H,I) do{H+=(rotr32(E,6)^rotr32(E,11)^rotr32(E,25))+(G^(E&(F^G)))+k[I]+w[I];D+=H;H+=(rotr32(A,2)^rotr32(A,13)^rotr32(A,22))+((A&B)|(C&(A|B)));}while(0)
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,0);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,1);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,2);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,3);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,4);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,5);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,6);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,7);
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,8);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,9);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,10);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,11);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,12);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,13);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,14);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,15);
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,16);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,17);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,18);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,19);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,20);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,21);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,22);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,23);
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,24);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,25);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,26);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,27);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,28);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,29);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,30);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,31);
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,32);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,33);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,34);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,35);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,36);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,37);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,38);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,39);
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,40);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,41);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,42);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,43);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,44);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,45);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,46);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,47);
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,48);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,49);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,50);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,51);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,52);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,53);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,54);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,55);
++ NXL_SHA_R(a,bb,c,d,e,f,g,h,56);
++ NXL_SHA_R(h,a,bb,c,d,e,f,g,57);
++ NXL_SHA_R(g,h,a,bb,c,d,e,f,58);
++ NXL_SHA_R(f,g,h,a,bb,c,d,e,59);
++ NXL_SHA_R(e,f,g,h,a,bb,c,d,60);
++ NXL_SHA_R(d,e,f,g,h,a,bb,c,61);
++ NXL_SHA_R(c,d,e,f,g,h,a,bb,62);
++ NXL_SHA_R(bb,c,d,e,f,g,h,a,63);
++#undef NXL_SHA_R
++ s->h[0]+=a;s->h[1]+=bb;s->h[2]+=c;s->h[3]+=d;s->h[4]+=e;s->h[5]+=f;s->h[6]+=g;s->h[7]+=h;
++}
++
++static void sha256_init(struct sha256 *s){static const uint32_t iv[8]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};memset(s,0,sizeof *s);memcpy(s->h,iv,sizeof iv);}
++static void sha256_update(struct sha256 *s,const void *data,size_t n){
++ const unsigned char*b=data;s->bytes+=n;
++ if(s->used){unsigned take=64-s->used;if(take>n)take=(unsigned)n;memcpy(s->block+s->used,b,take);s->used+=take;b+=take;n-=take;if(s->used==64){sha256_block(s,s->block);s->used=0;}}
++ while(n>=64){sha256_block(s,b);b+=64;n-=64;}
++ if(n){memcpy(s->block,b,n);s->used=(unsigned)n;}
++}
++static void sha256_final(struct sha256 *s,unsigned char out[32]){uint64_t bits=s->bytes*8;unsigned char pad[128]={0x80};unsigned n=s->used<56?56-s->used:120-s->used;sha256_update(s,pad,n);for(unsigned i=0;i<8;i++)pad[i]=(unsigned char)(bits>>(56-i*8));sha256_update(s,pad,8);for(unsigned i=0;i<32;i++)out[i]=(unsigned char)(s->h[i/4]>>(24-(i%4)*8));}
++static void digest_hex(const unsigned char b[32],char out[65]){static const char h[]="0123456789abcdef";for(unsigned i=0;i<32;i++){out[i*2]=h[b[i]>>4];out[i*2+1]=h[b[i]&15];}out[64]=0;}
++static void digest_bytes(const void *b,size_t n,unsigned char out[32]){struct sha256 s;sha256_init(&s);sha256_update(&s,b,n);sha256_final(&s,out);}
++#endif
+--- /dev/null
++++ b/src/stage_channel.h
+@@ -0,0 +1,27 @@
++/* Passive local status, never an execution or resource authority.
++ * Abstract datagrams have no SD/directory entry, no acknowledgement, no
++ * SIGPIPE, and no wait for a display client. Missing/full UI is harmless. */
++#ifndef NXL_STAGE_CHANNEL_H
++#define NXL_STAGE_CHANNEL_H
++#include <sys/socket.h>
++#include <sys/un.h>
++static socklen_t np_stage_address(struct sockaddr_un*a,const char*operation){
++ static const char prefix[]="nxl51.stage.";
++ if(!np_operation(operation))return 0;
++ memset(a,0,sizeof *a);a->sun_family=AF_UNIX;
++ memcpy(a->sun_path+1,prefix,sizeof prefix-1);memcpy(a->sun_path+sizeof prefix,operation,32);
++ return (socklen_t)(offsetof(struct sockaddr_un,sun_path)+sizeof prefix+32);
++}
++static int np_stage_open(const char*operation){
++ struct sockaddr_un address;socklen_t bytes=np_stage_address(&address,operation);if(!bytes){errno=EINVAL;return -1;}
++ int fd=socket(AF_UNIX,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0);if(fd<0)return -1;
++ if(bind(fd,(const struct sockaddr*)&address,bytes)){int error=errno;close(fd);errno=error;return -1;}return fd;
++}
++static void np_stage_send(const struct np_record*r){
++ if(r->version!=3)return;
++ int saved=errno;struct sockaddr_un address;socklen_t bytes=np_stage_address(&address,r->operation);
++ if(bytes){int fd=socket(AF_UNIX,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0);if(fd>=0){
++  (void)sendto(fd,r,sizeof *r,MSG_DONTWAIT|MSG_NOSIGNAL,(const struct sockaddr*)&address,bytes);close(fd);
++ }}errno=saved;
++}
++#endif
+--- a/tools/build_zig.py
++++ b/tools/build_zig.py
+@@ -16,6 +16,8 @@
+ p = argparse.ArgumentParser()
+ p.add_argument("--zig", required=True, type=pathlib.Path)
+ p.add_argument("--menu-only", action="store_true")
++p.add_argument("--freetype-headers", required=True, type=pathlib.Path)
++p.add_argument("--menu-source", default="menu.c")
+ p.add_argument("--keys-menu-only", action="store_true")
+ p.add_argument("--elftools-path", type=pathlib.Path, help="Use pyelftools instead of GNU nm/readelf")
+ a = p.parse_args()
+@@ -29,7 +31,7 @@
+ def run(*cmd):
+     subprocess.run([str(x) for x in cmd], check=True)
+ 
+-incs = [lib / "include", ROOT / "vendor"] + [
++incs = [lib / "include", ROOT / "vendor", a.freetype_headers] + [
+     lib / "libc/include" / x for x in
+     ("arm-linux-gnueabi", "generic-glibc", "arm-linux-any", "any-linux-any")]
+ base = [zig, "clang", "-target", "arm-linux-gnueabi", "-mcpu=cortex-a9",
+@@ -54,7 +56,7 @@
+         obj(name + ".c"), div)
+ 
+ crt = obj("crt0.S")
+-keys, menu = (None if a.menu_only else obj("keys.c")), obj("menu.c")
++keys, menu = (None if a.menu_only else obj("keys.c")), obj(a.menu_source)
+ if a.elftools_path:
+     sys.path.insert(0,str(a.elftools_path.resolve()))
+     from elftools.elf.elffile import ELFFile
+@@ -70,7 +72,8 @@
+ symbols -= {"main", "__aeabi_uidiv", "__aeabi_idiv", "__aeabi_idivmod"}
+ xtst = {s for s in symbols if s.startswith("XTest")}
+ x11 = {s for s in symbols if s.startswith("X")} - xtst
+-libc = symbols - x11 - xtst
++ft = {s for s in symbols if s.startswith("FT_")}
++libc = symbols - x11 - xtst - ft
+ 
+ def stub(name, symbols, soname):
+     src = build / (name + ".c")
+@@ -85,6 +88,8 @@
+ cstub = stub("libc_imports", libc, "libc.so.6")
+ xstub = stub("x11_imports", x11, "libX11.so.6")
+ ui_libs = [cstub, xstub]
++if ft:
++    ui_libs.append(stub("freetype_imports", ft, "libfreetype.so.6"))
+ if xtst:
+     ui_libs.append(stub("xtst_imports", xtst, "libXtst.so.6"))
+ for name, ob in (([] if a.menu_only else [("nxl-keys", keys)])+[("nxl-menu", menu)]):
