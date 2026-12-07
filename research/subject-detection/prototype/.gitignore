@@ -1,0 +1,7 @@
+/cache/
+/results/
+/tracking/results/
+__pycache__/
+*.exe
+*.so
+*.dylib

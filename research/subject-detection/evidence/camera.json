@@ -1,0 +1,397 @@
+{
+  "scope": "NX500 1.12 physical camera short runs. Aggregate data from archived readouts.",
+  "eye32_baseline": {
+    "stock": {
+      "n": 72,
+      "with_both_eyes": 71,
+      "wall_p95_ms": 8.0,
+      "cpu_p95_ms": 5.6
+    },
+    "mnp-gray": {
+      "n": 72,
+      "with_both_eyes": 54,
+      "wall_p95_ms": 16.4,
+      "cpu_p95_ms": 6.8
+    },
+    "mnp-color": {
+      "n": 72,
+      "with_both_eyes": 72,
+      "wall_p95_ms": 18.4,
+      "cpu_p95_ms": 7.2
+    },
+    "yunet": {
+      "n": 72,
+      "with_both_eyes": 72,
+      "wall_p95_ms": 3.2,
+      "cpu_p95_ms": 2.0
+    }
+  },
+  "p3": {
+    "round_1": {
+      "status": "startup incomplete",
+      "samples": 0
+    },
+    "round_2": {
+      "status": "NEON only, YuNet active",
+      "n_per_neon_size": 48,
+      "wall_p95_ms": {
+        "192x128_neon": 38.0,
+        "128x96_neon": 27.2
+      }
+    },
+    "round_3": {
+      "status": "DONE",
+      "mali_windows_completed": 4,
+      "yunet_active": true,
+      "n_per_backend_and_size": 48,
+      "columns": [
+        "wall_p95_ms",
+        "cpu_p95_ms",
+        "process_cpu_pct",
+        "af_interval_p50_ms",
+        "af_interval_p95_ms",
+        "head_hits",
+        "head_cases"
+      ],
+      "192x128_neon": [
+        40.0,
+        30.0,
+        5.94,
+        20.0,
+        30.0,
+        11,
+        12
+      ],
+      "192x128_mali": [
+        502.0,
+        8.4,
+        0.77,
+        20.0,
+        30.0,
+        10,
+        12
+      ],
+      "128x96_neon": [
+        27.6,
+        18.8,
+        3.97,
+        20.0,
+        29.6,
+        11,
+        12
+      ],
+      "128x96_mali": [
+        283.6,
+        8.0,
+        1.87,
+        20.0,
+        30.0,
+        9,
+        12
+      ],
+      "mali_glReadPixels_p95_ms": {
+        "192x128": 493.6,
+        "128x96": 282.8
+      },
+      "matched_head_center_delta_p95_px": {
+        "192x128": 1.12,
+        "128x96": 2.92
+      }
+    }
+  },
+  "CNN_Time_01": {
+    "planned": 75,
+    "executed": 24,
+    "not_run_after_stale_job": 51,
+    "primary_candidate_success": 20,
+    "two_frame_deadline_at_30hz_ms": 66.7,
+    "two_frame_completions": 0,
+    "coarse_wall_p50_ms": 62.8,
+    "coarse_wall_p95_ms": 96.4,
+    "stage2_over_one_frame": 18,
+    "path": {
+      "car": {
+        "n": 9,
+        "coarse_wall_cpu_p95_ms": [
+          96.4,
+          80.8
+        ],
+        "refine_wall_cpu_p95_ms": [
+          55.6,
+          47.6
+        ],
+        "end_to_end_wall_p95_ms": 168.4
+      },
+      "bird_head": {
+        "n": 10,
+        "coarse_wall_cpu_p95_ms": [
+          98.4,
+          84.0
+        ],
+        "refine_wall_cpu_p95_ms": [
+          48.4,
+          43.2
+        ],
+        "end_to_end_wall_p95_ms": 169.2
+      },
+      "face_eye": {
+        "n": 5,
+        "coarse_wall_cpu_p95_ms": [
+          67.2,
+          60.0
+        ],
+        "refine_wall_cpu_p95_ms": [
+          60.8,
+          51.6
+        ],
+        "eye_wall_cpu_p95_ms": [
+          2.4,
+          2.4
+        ],
+        "end_to_end_wall_p95_ms": 167.6
+      }
+    },
+    "af_interval": {
+      "p50_ms": [
+        20.0,
+        20.0,
+        20.0
+      ],
+      "p95_ms": [
+        33.2,
+        28.0,
+        30.0
+      ],
+      "seconds": [
+        6.0,
+        5.0,
+        6.0
+      ],
+      "order": [
+        "before",
+        "loaded",
+        "after"
+      ]
+    }
+  },
+  "portrait_read": {
+    "Read_01": {
+      "stages": {
+        "face": {
+          "n": 382,
+          "above_30_ms": 28,
+          "wall_p50_ms": 23.6,
+          "wall_p95_ms": 38.8,
+          "cpu_p95_ms": 22.8,
+          "read_p95_ms": 26.4
+        },
+        "eye": {
+          "n": 103,
+          "above_30_ms": 6,
+          "wall_p50_ms": 20.8,
+          "wall_p95_ms": 34.8,
+          "cpu_p95_ms": 21.2,
+          "read_p95_ms": 20.8
+        }
+      },
+      "good_frames": 1006,
+      "descriptor_rejects": 423,
+      "unseen_frame_sequences": 225,
+      "saved_scans": 14
+    },
+    "Read_02": {
+      "stages": {
+        "face": {
+          "n": 324,
+          "above_30_ms": 168,
+          "wall_p50_ms": 30.8,
+          "wall_p95_ms": 57.2,
+          "cpu_p95_ms": 34.8,
+          "read_p95_ms": 32.4
+        },
+        "eye": {
+          "n": 239,
+          "above_30_ms": 63,
+          "wall_p50_ms": 26.0,
+          "wall_p95_ms": 49.6,
+          "cpu_p95_ms": 31.2,
+          "read_p95_ms": 30.0
+        }
+      },
+      "good_frames": 841,
+      "descriptor_rejects": 912,
+      "unseen_frame_sequences": 378,
+      "saved_scans": 53
+    },
+    "Read_03": {
+      "stages": {
+        "face": {
+          "n": 474,
+          "above_30_ms": 49,
+          "wall_p50_ms": 13.6,
+          "wall_p95_ms": 39.2,
+          "cpu_p95_ms": 26.8,
+          "read_p95_ms": 25.6
+        },
+        "eye": {
+          "n": 586,
+          "above_30_ms": 41,
+          "wall_p50_ms": 9.0,
+          "wall_p95_ms": 34.4,
+          "cpu_p95_ms": 18.8,
+          "read_p95_ms": 18.8
+        }
+      },
+      "good_frames": 1539,
+      "descriptor_rejects": 747,
+      "unseen_frame_sequences": 554,
+      "saved_scans": 167
+    },
+    "Read_04": {
+      "stages": {
+        "face": {
+          "n": 458,
+          "above_30_ms": 40,
+          "wall_p50_ms": 14.0,
+          "wall_p95_ms": 36.0,
+          "cpu_p95_ms": 21.6,
+          "read_p95_ms": 21.2
+        },
+        "eye": {
+          "n": 378,
+          "above_30_ms": 23,
+          "wall_p50_ms": 8.8,
+          "wall_p95_ms": 32.4,
+          "cpu_p95_ms": 20.8,
+          "read_p95_ms": 18.4
+        }
+      },
+      "good_frames": 1437,
+      "descriptor_rejects": 508,
+      "unseen_frame_sequences": 370,
+      "saved_scans": 109
+    },
+    "Read_05": {
+      "stages": {
+        "face": {
+          "n": 533,
+          "above_30_ms": 34,
+          "wall_p50_ms": 12.4,
+          "wall_p95_ms": 34.8,
+          "cpu_p95_ms": 18.8,
+          "read_p95_ms": 3.6
+        },
+        "eye": {
+          "n": 793,
+          "above_30_ms": 24,
+          "wall_p50_ms": 8.4,
+          "wall_p95_ms": 20.8,
+          "cpu_p95_ms": 14.4,
+          "read_p95_ms": 2.8
+        }
+      },
+      "good_frames": 2440,
+      "descriptor_rejects": 19,
+      "unseen_frame_sequences": 130,
+      "saved_scans": 307
+    },
+    "Read_06": {
+      "stages": {
+        "face": {
+          "n": 533,
+          "above_30_ms": 34,
+          "wall_p50_ms": 13.6,
+          "wall_p95_ms": 35.2,
+          "cpu_p95_ms": 19.6,
+          "read_p95_ms": 3.2
+        },
+        "eye": {
+          "n": 842,
+          "above_30_ms": 39,
+          "wall_p50_ms": 8.0,
+          "wall_p95_ms": 28.8,
+          "cpu_p95_ms": 13.6,
+          "read_p95_ms": 2.8
+        }
+      },
+      "good_frames": 2456,
+      "descriptor_rejects": 20,
+      "unseen_frame_sequences": 146,
+      "saved_scans": 321
+    }
+  },
+  "Read_02_vs_03_paired_light": {
+    "Read_02": {
+      "matched_original_brightness": {
+        "accepted_frames": 348,
+        "candidate_lock_losses": 31,
+        "face_wall_p95_ms": 58.0,
+        "eye_wall_p95_ms": 42.0
+      },
+      "matched_dimmed": {
+        "accepted_frames": 299,
+        "candidate_lock_losses": 22,
+        "face_wall_p95_ms": 48.4,
+        "eye_wall_p95_ms": 46.8
+      }
+    },
+    "Read_03": {
+      "matched_original_brightness": {
+        "accepted_frames": 693,
+        "candidate_lock_losses": 5,
+        "face_wall_p95_ms": 34.8,
+        "eye_wall_p95_ms": 34.4
+      },
+      "matched_dimmed": {
+        "accepted_frames": 524,
+        "candidate_lock_losses": 1,
+        "face_wall_p95_ms": 36.0,
+        "eye_wall_p95_ms": 34.0
+      }
+    }
+  },
+  "Read_05_vs_06_light_p95_ms": {
+    "columns": [
+      "face",
+      "eye",
+      "native_af_interval"
+    ],
+    "Read_05_bright": [
+      34.0,
+      21.6,
+      30.0
+    ],
+    "Read_05_dim": [
+      36.4,
+      21.6,
+      25.2
+    ],
+    "Read_06_bright": [
+      34.8,
+      25.2,
+      29.6
+    ],
+    "Read_06_dim": [
+      36.8,
+      29.6,
+      25.2
+    ]
+  },
+  "Read_06_bright_scheduler": {
+    "sample_seconds": 66,
+    "paired_face_checks": 411,
+    "major_off_cpu_waits": 9,
+    "off_cpu_wait_range_ms": [
+      23.2,
+      27.6
+    ],
+    "camera_main_thread_cpu_ms": [
+      19.6,
+      24.0
+    ],
+    "major_waits_overlapping_af_updates": 9,
+    "control_windows_overlapping_af_updates": 193,
+    "control_windows": 200,
+    "candidate_period_ms": 150
+  }
+}

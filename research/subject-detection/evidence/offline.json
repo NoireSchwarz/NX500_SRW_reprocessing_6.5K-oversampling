@@ -1,0 +1,502 @@
+{
+  "scope": "Desktop holdouts and ARM replay. Camera samples are in camera.json.",
+  "stock_and_first_nanodet_arm_virtual_ms_p95": {
+    "stock_scan": 8.11,
+    "stock_track": 2.3,
+    "eye32": 2.59,
+    "nanodet_192x128": 76.3
+  },
+  "nanodet_initial_heads": {
+    "heldout_count": 590,
+    "int8_iou50": 481,
+    "fp32_iou50": 497,
+    "int8_focus_centers": 463,
+    "int8_small_iou50": 2,
+    "fp32_small_iou50": 10,
+    "small_lower_score_0_10_int8_iou50": 59,
+    "small_lower_score_0_10_false_head_boxes": 2804
+  },
+  "follow_replay": {
+    "real_holdout_photos": 544,
+    "tracked_visible_frames": 11772,
+    "192x128": {
+      "head_center_hits": 10547,
+      "real_class_and_head_pct": 71.86,
+      "arm_virtual_p95_ms": 75.42
+    },
+    "128x96": {
+      "head_center_hits": 10434,
+      "real_class_and_head_pct": 56.42,
+      "arm_virtual_p95_ms": 38.08
+    }
+  },
+  "full_view_v1": {
+    "source": "full-view-v1/evaluation.json",
+    "small_birds": {
+      "40": {
+        "n": 200,
+        "whole_bird_in_crop": 93,
+        "confirmed_iou50": 79,
+        "first_head_hit": 64,
+        "head_candidate": 102,
+        "attempts": 137
+      },
+      "64": {
+        "n": 200,
+        "whole_bird_in_crop": 149,
+        "confirmed_iou50": 131,
+        "first_head_hit": 117,
+        "head_candidate": 148,
+        "attempts": 188
+      }
+    },
+    "tree_negatives": {
+      "n": 34,
+      "candidate": 5,
+      "bird": 3,
+      "head": 3
+    }
+  },
+  "full_view_v2": {
+    "source": "full-view-v2/evaluation.json",
+    "basis": {
+      "small": "same 200 reserved bird IDs at 40, 64 and 96 AF px in paired tree composites",
+      "large": "largest subject covers at least 20% of native AF bounding-box area",
+      "negative": "cached Open Images test images labelled tree/plant, with no annotated bird"
+    },
+    "small_birds": {
+      "40": {
+        "n": 200,
+        "whole_bird_in_crop": 127,
+        "confirmed_iou50": 83,
+        "whole_and_head": 46,
+        "first_head_hit": 57,
+        "head_candidate": 129,
+        "attempts": 380
+      },
+      "64": {
+        "n": 200,
+        "whole_bird_in_crop": 178,
+        "confirmed_iou50": 137,
+        "whole_and_head": 107,
+        "first_head_hit": 116,
+        "head_candidate": 161,
+        "attempts": 395
+      },
+      "96": {
+        "n": 200,
+        "whole_bird_in_crop": 192,
+        "confirmed_iou50": 158,
+        "whole_and_head": 140,
+        "first_head_hit": 144,
+        "head_candidate": 177,
+        "attempts": 395
+      }
+    },
+    "tree_negatives": {
+      "n": 34,
+      "candidate": 33,
+      "bird": 6,
+      "head": 6
+    },
+    "large_subjects": {
+      "face": {
+        "n": 12,
+        "wide": 8,
+        "low": 6,
+        "base": 8,
+        "confirmed": 7
+      },
+      "bird": {
+        "n": 125,
+        "wide": 84,
+        "low": 120,
+        "base": 121,
+        "confirmed": 104
+      },
+      "dog": {
+        "n": 175,
+        "wide": 141,
+        "low": 163,
+        "base": 165,
+        "confirmed": 145
+      },
+      "cat": {
+        "n": 129,
+        "wide": 108,
+        "low": 113,
+        "base": 125,
+        "confirmed": 106
+      },
+      "car": {
+        "n": 91,
+        "wide": 55,
+        "low": 79,
+        "base": 85,
+        "confirmed": 70
+      }
+    },
+    "pets_96px_head_hits": {
+      "dog": [
+        87,
+        200
+      ],
+      "cat": [
+        53,
+        144
+      ]
+    },
+    "arm_virtual_ms_p95": {
+      "288x192_coarse": 43.13,
+      "coarse_plus_one_check": 67.86,
+      "coarse_plus_two_checks": 89.23,
+      "local_check": 21.62,
+      "luma_track": 0.079
+    }
+  },
+  "async_follow_replay": {
+    "clips": 20,
+    "first_lock": 17,
+    "reacquired": 15,
+    "scans_sync_to_async": [
+      188,
+      71
+    ],
+    "visible_head_sync_to_async": [
+      372,
+      281,
+      540
+    ],
+    "false_box_on_occlusion_sync_to_async": [
+      19,
+      8,
+      140
+    ]
+  },
+  "rank_256": {
+    "source": "primary-ranked-256/comparison.json",
+    "ranking": {
+      "duplicate_iou": 0.52,
+      "centre_radius_px": 100,
+      "centre_bonus": 0.32,
+      "area_bonus": 0.04,
+      "fallback": "Strongest distinct raw proposal if geometry promoted a lower score"
+    },
+    "metrics": {
+      "baseline": {
+        "original": {
+          "n": 1,
+          "heads": true,
+          "strict": true,
+          "bird": true,
+          "no_lock": false,
+          "wrong_class": false,
+          "local_runs": 1,
+          "second_run": false,
+          "first_run_head": true
+        },
+        "translated": {
+          "n": 1,
+          "heads": false,
+          "strict": false,
+          "bird": true,
+          "no_lock": false,
+          "wrong_class": false,
+          "local_runs": 1,
+          "second_run": false,
+          "first_run_head": false
+        },
+        "64": {
+          "n": 200,
+          "heads": 93,
+          "strict": 81,
+          "bird": 156,
+          "no_lock": 21,
+          "wrong_class": 23,
+          "local_runs": 243,
+          "second_run": 43,
+          "first_run_head": 92
+        },
+        "96": {
+          "n": 200,
+          "heads": 135,
+          "strict": 130,
+          "bird": 175,
+          "no_lock": 12,
+          "wrong_class": 13,
+          "local_runs": 227,
+          "second_run": 27,
+          "first_run_head": 129
+        },
+        "tree": {
+          "n": 34,
+          "heads": 0,
+          "strict": 0,
+          "bird": 7,
+          "no_lock": 11,
+          "wrong_class": 16,
+          "local_runs": 46,
+          "second_run": 13,
+          "first_run_head": 0
+        }
+      },
+      "ranked": {
+        "original": {
+          "n": 1,
+          "heads": true,
+          "strict": true,
+          "bird": true,
+          "no_lock": false,
+          "wrong_class": false,
+          "local_runs": 1,
+          "second_run": false,
+          "first_run_head": true
+        },
+        "translated": {
+          "n": 1,
+          "heads": true,
+          "strict": true,
+          "bird": true,
+          "no_lock": false,
+          "wrong_class": false,
+          "local_runs": 1,
+          "second_run": false,
+          "first_run_head": true
+        },
+        "64": {
+          "n": 200,
+          "heads": 96,
+          "strict": 83,
+          "bird": 151,
+          "no_lock": 28,
+          "wrong_class": 21,
+          "local_runs": 252,
+          "second_run": 52,
+          "first_run_head": 91
+        },
+        "96": {
+          "n": 200,
+          "heads": 135,
+          "strict": 130,
+          "bird": 167,
+          "no_lock": 15,
+          "wrong_class": 18,
+          "local_runs": 243,
+          "second_run": 43,
+          "first_run_head": 118
+        },
+        "tree": {
+          "n": 34,
+          "heads": 0,
+          "strict": 0,
+          "bird": 7,
+          "no_lock": 13,
+          "wrong_class": 14,
+          "local_runs": 48,
+          "second_run": 15,
+          "first_run_head": 0
+        }
+      }
+    },
+    "oracle_96": {
+      "any_candidate_head": 161,
+      "any_candidate_strict": 154,
+      "has_covering_crop": 197,
+      "reference_has_bird": 184,
+      "reference_has_head": 184,
+      "reference_before_alignment": 159,
+      "reference_strict": 159,
+      "reference_head": 164,
+      "no_success_with_current_refiner": 43,
+      "selection_or_early_accept": 24,
+      "no_covering_coarse_crop": 3
+    },
+    "protocol": {
+      "wrong_or_duplicate_ticket_keeps_worker": true,
+      "two_candidates_share_one_snapshot": true,
+      "reset_keeps_snapshot_until_old_worker_returns": true,
+      "repeated_sequence_can_be_retried": true
+    }
+  },
+  "proposal_alternatives": {
+    "scope": "Paired 256x160 comparison with the same second-stage model.",
+    "strict_hits": {
+      "real_dog": {
+        "n": 200,
+        "cnn": 145,
+        "bing_intensity": 161,
+        "fixed_full_crop": 150
+      },
+      "real_cat": {
+        "n": 144,
+        "cnn": 100,
+        "bing_intensity": 105,
+        "fixed_full_crop": 98
+      },
+      "real_bird": {
+        "n": 200,
+        "cnn": 136,
+        "bing_intensity": 152,
+        "fixed_full_crop": 121
+      },
+      "bird_64px": {
+        "n": 200,
+        "cnn": 83,
+        "bing_intensity": 0,
+        "fixed_full_crop": 0,
+        "luma_gradient": 32
+      },
+      "bird_96px": {
+        "n": 200,
+        "cnn": 130,
+        "bing_intensity": 0,
+        "fixed_full_crop": 0,
+        "luma_gradient": 25
+      }
+    },
+    "coarse_arm_p95_million_instructions": {
+      "cnn": 31.86,
+      "bing_intensity": 56.93,
+      "luma_gradient": 19.39
+    },
+    "bird96_bing_any_candidate_iou50": 192,
+    "bird96_bing_top_two_usable_crop": 3,
+    "bird96_bing_first_eligible_median_rank": 138
+  },
+  "center_4of5": {
+    "source": "cnn-stem-camera/center-4of5-composition.json",
+    "input_wh": [
+      528,
+      352
+    ],
+    "crop_xywh": [
+      53,
+      35,
+      422,
+      282
+    ],
+    "paired": {
+      "64-center": {
+        "n": 32,
+        "full_head": 7,
+        "crop_head": 9,
+        "full_strict": 6,
+        "crop_strict": 9,
+        "gained": 2,
+        "lost": 0
+      },
+      "64-thirds": {
+        "n": 32,
+        "full_head": 9,
+        "crop_head": 15,
+        "full_strict": 8,
+        "crop_strict": 14,
+        "gained": 7,
+        "lost": 1
+      },
+      "64-near-edge": {
+        "n": 32,
+        "full_head": 8,
+        "crop_head": 4,
+        "full_strict": 7,
+        "crop_strict": 3,
+        "gained": 3,
+        "lost": 7
+      },
+      "96-center": {
+        "n": 32,
+        "full_head": 16,
+        "crop_head": 19,
+        "full_strict": 13,
+        "crop_strict": 17,
+        "gained": 6,
+        "lost": 3
+      },
+      "96-thirds": {
+        "n": 32,
+        "full_head": 14,
+        "crop_head": 20,
+        "full_strict": 12,
+        "crop_strict": 19,
+        "gained": 6,
+        "lost": 0
+      },
+      "96-near-edge": {
+        "n": 32,
+        "full_head": 13,
+        "crop_head": 5,
+        "full_strict": 13,
+        "crop_strict": 5,
+        "gained": 3,
+        "lost": 11
+      }
+    },
+    "edge_motion_replay": {
+      "coarse_window": [
+        53,
+        35,
+        422,
+        282
+      ],
+      "coarse_calls": [
+        0,
+        88,
+        94,
+        100,
+        106
+      ],
+      "tracked_frames_fully_outside": 8,
+      "unlocked_margin_only_frames": 12,
+      "reacquired_after_central_return_frames": 3
+    },
+    "protocol": {
+      "wrong_or_duplicate_ticket_keeps_worker": true,
+      "two_candidates_share_one_snapshot": true,
+      "reset_keeps_snapshot_until_old_worker_returns": true,
+      "repeated_sequence_can_be_retried": true
+    }
+  },
+  "portrait_face": {
+    "difficult_samples": 152,
+    "face_hits": {
+      "stock": 44,
+      "yunet_96x64_full": 75,
+      "yunet_96x64_center": 95,
+      "yunet_128x64_wide": 100,
+      "yunet_128x96_full": 100
+    },
+    "center_vs_stock": {
+      "dark": [
+        12,
+        4,
+        24
+      ],
+      "down": [
+        17,
+        9,
+        32
+      ],
+      "up": [
+        11,
+        2,
+        18
+      ],
+      "profile": [
+        19,
+        9,
+        40
+      ],
+      "asian_public_subset": [
+        41,
+        21,
+        48
+      ]
+    },
+    "paired_eyelid_center_median_px": {
+      "coarse": 6.2,
+      "local64": 5.0,
+      "local96": 4.6,
+      "pairs": 16
+    }
+  }
+}

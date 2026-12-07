@@ -58,6 +58,7 @@ R1.1 中，`module/` 部署 Log117。`install-fast-start.py` 可准备或核对�
 | --- | --- |
 | `work/r10k-ep-flow/` | 当前组件源码；目录名是历史名称，本版菜单、Wi-Fi 入口、安装器和研究源码 |
 | `docs/` | 更新说明、当前状态、交接续篇和各轮研究记录 |
+| [`research/subject-detection/`](research/subject-detection/) | 主体识别离线原型、实机基准与中文交接 |
 | `reports/releases/RC61410/` | RC6.14.10 的历史验证 |
 | `release/0.4.0/` | 整包构建、快启源码、安装说明、灰点数据与合并回放 |
 
